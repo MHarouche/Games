@@ -1,0 +1,11 @@
+node_modules/
+*.log
+ElfenOffice.html
+**/windows/packages/
+**/windows/release/
+*.local.*
+commands-*.json
+.codex/
+**/tests/*.png
+.DS_Store
+Thumbs.db
