@@ -34,7 +34,7 @@ function party(...positions) {
 function until(game, done, seconds = 35) {
   for (let step = 0; !done() && step < seconds * 10; step++) {
     game.advance(0.1)
-    for (const { x, z } of game.state.actors) assert.ok(walkable(x, z), `Saiu da rota em ${x}, ${z}`)
+    for (const { x, z } of game.state.actors) assert.ok(walkable(x, z), `Left the path at ${x}, ${z}`)
   }
   assert.ok(done(), 'Action timed out')
 }

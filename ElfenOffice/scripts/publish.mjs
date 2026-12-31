@@ -17,7 +17,7 @@ function settings(key) {
   }
 }
 const types =
-  /^(?:src\/[\w/-]+\.(?:js|css|html)|tests\/[\w/-]+\.(?:cjs|mjs|js)|windows\/[\w-]+\.(?:cs|manifest|ps1|ico)|assets\/[\w/-]+\.(?:png|mp3|wav|ogg)|docs\/[\w/-]+\.(?:md|png)|scripts\/[\w/-]+\.mjs|AGENTS\.md|README\.md|package\.json|pnpm-(lock|workspace)\.yaml|build\.mjs|install\.ps1|uninstall\.ps1|Install\.cmd)$/
+  /^(?:src\/[\w/-]+\.(?:js|css|html)|tests\/[\w/-]+(?:\.test)?\.(?:cjs|mjs|js)|windows\/[\w-]+\.(?:cs|manifest|ps1|ico)|assets\/[\w/-]+\.(?:png|mp3|wav|ogg)|docs\/[\w/-]+\.(?:md|png)|scripts\/[\w/-]+\.mjs|AGENTS\.md|README\.md|package\.json|pnpm-(lock|workspace)\.yaml|build\.mjs|install\.ps1|uninstall\.ps1|Install\.cmd)$/
 const personal =
   /chatgpt\.com\/dots\?|[a-z]:[\\/]+Users[\\/]+[^\\/\s]+[\\/]|(?:gh[pousr]_|sk-)[a-z0-9_-]{25,}|BEGIN (?:OPENSSH |RSA |EC )?PRIVATE KEY-----|(?:password|access_token|api_key)\s*[:=]\s*["'][^"']{8,}/i
 function changes() {
