@@ -46,7 +46,22 @@ export const worlds = {
 export const realms = Object.keys(worlds)
 export const civil = (id) => id === 'fairylimer'
 export const allowed = (id, type) =>
-  !civil(id) || ['walk', 'go', 'idle', 'work', 'office', 'woods', 'wave', 'talk'].includes(type)
+  !civil(id) ||
+  [
+    'walk',
+    'go',
+    'idle',
+    'work',
+    'office',
+    'woods',
+    'wave',
+    'talk',
+    'sit',
+    'life',
+    'hug',
+    'date',
+    'argue',
+  ].includes(type)
 export const terminals = [
   [-1.29, -3.97],
   [1.29, -3.97],
@@ -55,6 +70,21 @@ export const terminals = [
   [-6.27, -3.97],
   [6.27, -3.97],
 ]
+export function desks(count) {
+  return count > 4
+    ? terminals.slice(0, count)
+    : [
+        [-1.75, -3.97],
+        [1.75, -3.97],
+        [-5.15, -3.97],
+        [5.15, -3.97],
+      ]
+}
+export const booths = [
+  [-8.1, 12.85, true],
+  [14.16, 13.14, false],
+]
+export const approach = ([x, z, shop]) => (shop ? { x, z: z + 1.68 } : { x: x - 1.96, z: z + 0.55 })
 export const gates = [
   [-9.04, 6.76],
   [14.21, 16.03],

@@ -1,5 +1,16 @@
 import { instructionsPT, pt } from './locales/pt-BR.js'
-import { classes, realms, worlds, stock, civil, allowed as permitted, rewards } from './realms.js'
+import { socialTypes, phrase, names, bonds, canSocialize } from './social.js'
+import {
+  classes,
+  booths,
+  approach,
+  realms,
+  worlds,
+  stock,
+  civil,
+  allowed as permitted,
+  rewards,
+} from './realms.js'
 import { vendor } from './landscapes.js'
 import { round, rules, drawArcade } from './arcade.js'
 import { createScene } from './scene.js'
@@ -119,8 +130,9 @@ const game = createGame(saved.state, {
           : translate('A star for your journal! ') + state.stars.length + '/' + landmarks.length,
       )
   },
-  fruit: () => {
-    if (!hidden) setTimeout(() => toast(translate('You picked an apple, a pear and a plum!')), 420)
+  fruit: (id) => {
+    if (!hidden && id === state.focus)
+      setTimeout(() => toast(phrase('One bite now, three fruits for later!')), 420)
   },
   flower: () => {
     if (!hidden && state.collection.length === 6) toast(pt("Today's bouquet is complete!"))
@@ -296,6 +308,7 @@ function landmarkName(type, fallback) {
   return tr(fallback)
 }
 function actionTitle(type) {
+  if (type === 'sit' || type === 'spin') return phrase(actions[type][0])
   if (type === 'magic') return translate('Restore HP and SP')
   if (here() !== 'dardalo' && type === 'harvest') return translate('Gather crystals')
   if (here() !== 'dardalo' && type === 'fish')
@@ -570,6 +583,16 @@ function arcadePanel() {
     'star',
   )
 }
+function arcadeHint(realm) {
+  return translate(
+    {
+      dardalo: 'Guard heavy blows to recover 1 HP.',
+      shinoa: 'Three blue shards give you a shield.',
+      krypta: 'Hover for range. Upgrade for knockback and splash damage.',
+      fairylimer: 'Letters add time. Two letters heal you.',
+    }[realm],
+  )
+}
 function launch(level) {
   const realm = here(),
     match = round(realm, level)
@@ -601,6 +624,8 @@ function launch(level) {
       controls.map(([k, label]) => keybtn('move', label, k, 'secondary')).join('') +
       '</div><p class="smallprint">' +
       lang(rules[realm]) +
+      ' ' +
+      arcadeHint(realm) +
       '</p>',
     '',
     true,
@@ -608,7 +633,14 @@ function launch(level) {
   const cv = $('#gameBoard'),
     ctx = cv.getContext('2d'),
     portrait = new Image()
-  portrait.src = face(dressed(current()))
+  portrait.src = scene.portrait(dressed(current()), true, realm === 'dardalo' ? 0.71 : 0.02)
+  cv.onpointermove = (e) => {
+    const { width, height } = cv.getBoundingClientRect()
+    match.a.pointer = [(e.offsetX * 740) / width, (e.offsetY * 360) / height]
+  }
+  cv.onpointerleave = () => {
+    match.a.pointer = null
+  }
   arcade = match
   let last = performance.now()
   function frame() {
@@ -617,6 +649,13 @@ function launch(level) {
     if (!document.hidden && !hidden) match.step(Math.min(0.14, (now - last) * 0.001))
     last = now
     drawArcade(ctx, match.a, L, portrait)
+    if (realm === 'dardalo') $('.pad [data-value="3"]').disabled = !match.a.charge
+    if (realm === 'krypta')
+      match.a.towers.forEach((tower, i) => {
+        const b = $('.pad [data-value="' + (i + 1) + '"]')
+        b.disabled = match.a.gems < 3 || tower.level === 3
+        b.textContent = i + 1 + ' ' + '◆'.repeat(tower.level) + '◇'.repeat(3 - tower.level)
+      })
     if (match.a.won === null) {
       requestAnimationFrame(frame)
       return
@@ -632,7 +671,16 @@ function launch(level) {
       keybtn('shop', translate('Shop'), '', 'secondary')
   }
   cv.onpointerdown = (e) => {
-    if (realm !== 'krypta' || !arcade) return
+    if (!arcade) return
+    const px = e.offsetX / cv.clientWidth,
+      py = e.offsetY / cv.clientHeight
+    if (realm === 'shinoa') return playKey(px < 0.36 ? 'left' : px > 0.64 ? 'right' : 'up')
+    if (realm === 'fairylimer') {
+      const dx = px * 15 - 0.5 - match.a.x,
+        dy = py * 8 - 0.5 - match.a.y
+      return playKey(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down')
+    }
+    if (realm === 'dardalo') return playKey(px < 0.33 ? '2' : px < 0.63 ? '3' : '1')
     const rect = cv.getBoundingClientRect()
     const index = match.a.towers.findIndex(
       (t) =>
@@ -826,7 +874,7 @@ function updateHUD() {
             ? translate('With you · Codex')
             : here() !== 'dardalo' && ['fish', 'harvest'].includes(p.action)
               ? actionTitle(p.action)
-              : tr(actions[p.action][1]))
+              : actionStatus(p))
     document
       .querySelectorAll('.rate')
       .forEach((el) => el.setAttribute('aria-pressed', String(Number(el.dataset.value) === opts.speed)))
@@ -837,7 +885,11 @@ function updateHUD() {
       talking = a.speech > 0
     node.hidden = a.realm !== here() || (!opts.labels && !talking)
     if (node.hidden) continue
-    const loc = scene.pos(a.x, ground(a.x, a.z) + 2.733 + (a.alt || 0), a.z)
+    const loc = scene.pos(
+      a.seat?.seatX ?? a.x,
+      ground(a.x, a.z) + 2.733 + (a.alt || 0),
+      a.seat?.seatZ ?? a.z,
+    )
     for (const prev of occupied)
       if (Math.abs(prev.x - loc.x) < (talking ? 182 : 91) && Math.abs(prev.y - loc.y) < 37)
         loc.y = prev.y - 40
@@ -883,6 +935,7 @@ function loop() {
   const actors = game.duel?.visitor ? [...state.actors, game.duel.fighters[1].p] : state.actors
   scene.render(t, actors, night, focused(), dt, move, game.duel)
   updateHUD()
+  approachHost(move)
 }
 function close() {
   arcade = null
@@ -917,6 +970,14 @@ function act(type, target = null) {
   const ok = game.request(state.focus, type, target)
   close()
   clockDirty = true
+  if (!ok && target?.seat) {
+    toast(phrase('The seat is taken.'))
+    return
+  }
+  if (!ok && socialTypes.includes(type)) {
+    toast(phrase('They need a moment.'))
+    return
+  }
   if (!ok && civil(here())) {
     toast(translate('Unavailable in Fairylimer.'))
     return
@@ -929,15 +990,134 @@ function act(type, target = null) {
   if (type === 'woods' || type === 'office') scene.reset()
   save()
 }
+const actionStatus = (a) =>
+  a.action === 'talk' ? phrase(names[a.social] || 'Chat') : tr(phrase(actions[a.action][1]))
+function together(id) {
+  const q = game.who(id),
+    a = focused()
+  if (!q || q === a || q.realm !== a.realm) return close()
+  const bond = bonds(state, a, q)
+  const icons = ['chat', 'leaf', 'heart', 'flower', 'sun', 'leaf', 'star', 'star', 'music']
+  const intro =
+    '<div class="encounter"><img src="' +
+    face(dressed(game.profile(id))) +
+    '"><div><small>' +
+    phrase('Affection') +
+    ' ' +
+    bond.affection +
+    ' / 10 · ' +
+    phrase('Dates') +
+    ' ' +
+    bond.dates +
+    '</small><p>' +
+    esc(current().name) +
+    ' & ' +
+    esc(game.profile(id).name) +
+    '</p></div></div>'
+  panel(
+    'together',
+    phrase('Socialize'),
+    intro +
+      '<div class="grid">' +
+      socialTypes
+        .map((k, i) => {
+          if (!canSocialize(here(), k)) return ''
+          const label = phrase(bond.tension && k === 'talk' ? 'Make peace' : names[k])
+          return button(
+            'together',
+            label,
+            I(icons[i], 17) + label,
+            'act',
+            'data-value="' + k + '" data-id="' + esc(id) + '"',
+          )
+        })
+        .join('') +
+      '</div>',
+  )
+}
+function seatChooser(selected) {
+  const seats = game.seats(focused()).filter((s) => !selected || s.id === selected)
+  panel(
+    'seats',
+    phrase('Take a seat'),
+    seats
+      .map((s) => {
+        const chair = s.id.startsWith('desk'),
+          n = Number(s.id.slice(-1)) + 1
+        const free = game.vacant(focused(), s),
+          label = phrase(chair ? 'Chair' : 'Sofa') + ' ' + n
+        return (
+          listRow(
+            'sit',
+            s.id,
+            label,
+            phrase(free ? 'Sit' : 'The seat is taken.'),
+            I('heart', 18),
+            !free,
+          ) +
+          (free && chair && selected ? keybtn('desk', phrase('Work here'), s.id, 'primary wide') : '')
+        )
+      })
+      .join(''),
+  )
+}
+let nearby = '',
+  manualUntil = 0
+function welcome(shop) {
+  const a = focused(),
+    i = realms.indexOf(a.realm)
+  nearby = a.realm + '-' + a.id + '-' + shop
+  const message = phrase(
+    shop
+      ? [
+          'Have you tried the fruit across the brook? I saved a basket for you.',
+          'Listen closely. The lake sings when the green crystals light up.',
+          'The lava keeps my tea warm. Want to see what I forged this morning?',
+          'Nice blazer. Your wings are our little secret.',
+        ][i]
+      : 'Fancy a round? Pick a difficulty and I’ll keep score.',
+  )
+  const name = shop ? world().npc : ['Pip', 'Floe', 'Cinder', 'Nina'][i]
+  panel(
+    'welcome',
+    name,
+    '<div class="encounter">' +
+      (shop ? '<img src="' + face(vendor(a.realm)) + '">' : I('dice', 76)) +
+      '<p>' +
+      message +
+      '</p></div>' +
+      button(
+        shop ? 'shop' : 'arcade',
+        name,
+        shop ? translate('Visit shop') : lang(world().game),
+        'primary wide',
+      ) +
+      (shop ? button('quests', translate('Quests'), translate('Quests'), 'secondary wide') : '') +
+      button('close', phrase('Not now'), phrase('Not now'), 'secondary wide'),
+  )
+}
+function approachHost(moving) {
+  if (moving) manualUntil = performance.now() + 2400
+  const p = focused()
+  if (game.duel || modal.open || p.fly || p.partner || p.fighting) return
+  const booth = booths.find(([x, z]) => Math.hypot(p.x - x, p.z - z) < (nearby ? 3.16 : 2.48))
+  if (!booth) {
+    nearby = ''
+    return
+  }
+  if (nearby === p.realm + '-' + p.id + '-' + booth[2]) return
+  if (moving || performance.now() < manualUntil || (!p.autonomy && p.action === 'idle'))
+    welcome(booth[2])
+}
 function actionPanel() {
   const p = current(),
     a = focused()
-  const status = actions[a.action]
   const actionList = civil(a.realm)
     ? ['work', 'wave', 'go']
     : outdoors(a)
       ? ['harvest', 'picnic', 'magic', 'wish', 'fish', 'dance', 'rest', 'wave']
       : ['work', 'tea', 'read', 'water', 'dance', 'rest', 'wave', 'go']
+  if (!civil(here())) actionList.push('spin')
   const bar = (label, v) =>
     '<div><b>' +
     label +
@@ -950,12 +1130,13 @@ function actionPanel() {
     'actor',
     p.name,
     `
- <div class="friend"><img src="${face(p)}" alt=""><span>${kinds[p.species]}<small>${tr(status[1])} · ${world().name}</small></span>${button('edit', pt('Style'), I('hanger') + ' Visual', 'secondary')}</div>
+ <div class="friend"><img src="${face(p)}" alt=""><span>${kinds[p.species]}<small>${actionStatus(a)} · ${world().name}</small></span>${button('edit', pt('Style'), I('hanger') + ' Visual', 'secondary')}</div>
  <div class="vital">${bar(pt('Energy'), a.energy) + bar(pt('Joy'), a.happy) + bar(translate('HP'), a.hp) + bar('SP', a.sp)}</div>
 ${civil(here()) ? '<p class="note">' + translate('Human disguise active.') + '</p>' : ` <div class="row">${button('fight', 'Fight Mode', I('star', 17) + 'Fight Mode', 'secondary')}${button('fruit', translate('Fruit'), I('heart', 17) + translate('Fruit'), 'secondary')}${button('skills', translate('Spells'), I('star', 16) + translate('Spells'), 'secondary')}</div>`}
  <h3>${pt('What shall we do?')}</h3>
  <div class="grid">${actionList.map((type) => button('act', actionTitle(type), I(actions[type][3], 19) + actionTitle(type), 'act' + (a.action === type ? ' active' : ''), 'data-value="' + type + '"')).join('')}</div>
- ${state.actors.some((q) => q.realm === here() && q !== a) ? button('talk', pt('Chat with a friend'), I('chat') + pt('Chat with a friend'), 'primary wide') : ''}
+ ${state.actors.some((q) => q.realm === here() && q !== a) ? button('talk', phrase('Socialize'), I('chat') + phrase('Socialize'), 'primary wide') : ''}
+ ${a.seat ? button('act', phrase('Stand up'), phrase('Stand up'), 'primary wide', 'data-value="idle"') : button('seats', phrase('Sit'), I('book') + phrase('Take a seat'), 'secondary wide')}
  ${button('act', pt('Free will'), I('leaf') + pt('Let them decide'), 'secondary wide', 'data-value="idle"')}`,
   )
 }
@@ -972,7 +1153,7 @@ function party(talking = false) {
         button(
           talking ? 'meet' : 'focus',
           p.name,
-          `<img alt="" src="${face(p)}"><span>${esc(p.name)}<small>${talking ? friends(p) + pt(' chats') : tr(kinds[p.species]) + ' · ' + worlds[game.who(p.id).realm].name + ' · ' + tr(actions[game.who(p.id).action][1])}</small></span>${I(talking ? 'chat' : 'right')}`,
+          `<img alt="" src="${face(p)}"><span>${esc(p.name)}<small>${talking ? friends(p) + pt(' chats') : tr(kinds[p.species]) + ' · ' + worlds[game.who(p.id).realm].name + ' · ' + actionStatus(game.who(p.id))}</small></span>${I(talking ? 'chat' : 'right')}`,
           'friend wide',
           'data-id="' + p.id + '"',
         ),
@@ -1093,7 +1274,7 @@ function commit() {
   else {
     if (state.profiles.length >= 6) return
     state.profiles.push(draft)
-    game.log(draft.name + ' chegou ao ElfenOffice.', 'heart')
+    game.log(draft.name + ' ' + pt('arrived in ElfenOffice.'), 'heart')
   }
   state.focus = draft.id
   if (moved) game.travel(draft.id, draft.home, true)
@@ -1164,7 +1345,9 @@ function showMap() {
   $('.mapcols').lastElementChild.insertAdjacentHTML(
     'beforeend',
     listRow('arcade', '', lang(world().game), 'Arcade', I('dice')) +
-      listRow('shop', '', world().npc, translate('Shop'), I('star')),
+      listRow('shop', '', world().npc, translate('Shop'), I('star')) +
+      listRow('visit', 'shop', phrase('Walk to the shop'), world().npc, I('leaf')) +
+      listRow('visit', 'arcade', phrase('Walk to the arcade'), 'Arcade', I('leaf')),
   )
 }
 function diary() {
@@ -1202,7 +1385,12 @@ function instructions() {
     a = mailboxActor(mailboxId)
   const allowed = Object.keys(en ? englishCommands : commands)
     .filter((k) => permitted(a?.realm, (en ? englishCommands : commands)[k]))
-    .filter((k) => (en ? englishCommands : commands)[k] !== 'talk' || state.profiles.length > 1 || other)
+    .filter(
+      (k) =>
+        !socialTypes.includes((en ? englishCommands : commands)[k]) ||
+        state.actors.some((q) => q !== a && q.realm === a?.realm) ||
+        (other && !a),
+    )
   const path = mailboxPath(mailboxId)
   const file = host && path && opts[mailboxes[mailboxId].opt]
   const id = nextId()
@@ -1524,8 +1712,26 @@ function runCommand({ do: cmd, id, value, key: k }) {
     case 'talk':
       party(true)
       break
+    case 'visit': {
+      const stop = booths[value === 'shop' ? 0 : 1]
+      manualUntil = performance.now() + 30000
+      act('go', approach(stop))
+      break
+    }
+    case 'seats':
+      seatChooser()
+      break
+    case 'desk':
+      act('work', { seat: value })
+      break
+    case 'sit':
+      act('sit', { seat: value })
+      break
     case 'meet':
-      act('talk', { partner: id })
+      together(id)
+      break
+    case 'together':
+      act(value, { partner: id })
       break
     case 'actor':
       actionPanel()
@@ -1858,7 +2064,7 @@ canvas.addEventListener('pointermove', (e) => {
   canvas.style.cursor = hit ? 'pointer' : 'grab'
   if (hit && !hit.agent && hit.action !== 'go') {
     tip.textContent =
-      landmarkName(hit.action, hit.name) +
+      landmarkName(hit.action, phrase(hit.name)) +
       ' · ' +
       (hit.action === 'portal'
         ? translate('Enter')
@@ -1880,11 +2086,17 @@ canvas.addEventListener('pointerup', (e) => {
   if (!click) return
   const hit = scene.hit(e.clientX, e.clientY)
   if (!hit) return
-  if (hit.agent) select(hit.agent)
-  else if (hit.action === 'portal') portal(hit.to)
-  else if (['arcade', 'shop'].includes(hit.action)) runCommand({ do: hit.action })
+  if (hit.agent) {
+    if (hit.agent !== state.focus && game.who(hit.agent)?.realm === here()) together(hit.agent)
+    else select(hit.agent)
+  } else if (hit.action === 'portal') portal(hit.to)
+  else if (['arcade', 'shop'].includes(hit.action)) welcome(hit.action === 'shop')
+  else if (hit.seat) seatChooser(hit.seat)
   else if (!permitted(here(), hit.action)) toast(translate('Keep your human disguise.'))
-  else act(hit.action, hit)
+  else {
+    manualUntil = performance.now() + 18000
+    act(hit.action, hit)
+  }
 })
 canvas.addEventListener('pointercancel', () => {
   drag = null

@@ -245,7 +245,7 @@ export function createScene(canvas) {
     return pt ? { x: pt.x, z: pt.z } : null
   }
   function hit(x, y) {
-    const pt = point(x, y)
+    const floorHit = point(x, y)
     const visible = Array.from(actors.values())
       .filter((a) => a.model.visible)
       .sort((a, b) => b.model.position.z - a.model.position.z)
@@ -264,7 +264,8 @@ export function createScene(canvas) {
     }
     let o = ray.intersectObjects(targets, false)[0]?.object
     if (o) return { ...o.userData, x: o.position.x, z: o.position.z }
-    if (pt && walkable(pt.x, pt.z)) return { ...pt, action: 'go', name: pt('Walk here') }
+    if (floorHit && walkable(floorHit.x, floorHit.z))
+      return { ...floorHit, action: 'go', name: pt('Walk here') }
     return null
   }
   function reset() {
@@ -382,7 +383,8 @@ export function createScene(canvas) {
         (civil(realm) && p.z >= 5 ? -0.42 : ground(p.x, p.z)) +
         (p.z > 5 ? 0.065 : 0) +
         (arena && !grove.visible ? 0.106 : 0)
-      a.model.position.set(p.x, y + 0.033 + (p.alt || 0), p.z)
+      a.model.position.set(p.seat?.seatX ?? p.x, y + 0.033 + (p.alt || 0), p.seat?.seatZ ?? p.z)
+      if (p.seat) a.model.rotation.y = p.seat.angle
       const r = p.angle - a.model.rotation.y
       a.model.rotation.y += Math.atan2(Math.sin(r), Math.cos(r)) * Math.min(1, delta * 15)
       if (a.pet?.visible) {
@@ -398,9 +400,18 @@ export function createScene(canvas) {
       const walk = f?.stride > 0 || p.action === 'walk' || (moving && p === focus)
       a.model.userData.animate(
         t,
-        p.cast ? 'cast' : walk ? 'walk' : poses[p.action] || p.action,
+        p.cast
+          ? 'cast'
+          : walk
+            ? 'walk'
+            : p.snack > 0
+              ? 'snack'
+              : p.action === 'talk' && p.social
+                ? p.social
+                : poses[p.action] || p.action,
         walk ? 1 : 0,
         duel?.done ? null : f,
+        p,
       )
       a.fx(t, p, duel?.done ? null : f)
     }

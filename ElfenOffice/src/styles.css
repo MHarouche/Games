@@ -10,11 +10,12 @@
   --edge: #edcd91;
   --line: #ead5b3;
   --plate: 0 4px 0 #86543866, 0 6px 13px #482b3761, inset 0 0 0 2px #fffaf0, inset 0 0 0 3.5px #e7c37e;
-  --title: Caprasimo, Georgia, serif;
+  --title: Almendra, Georgia, serif;
   --margin: clamp(14px, 2vw, 32px);
-  font-family: Nunito, system-ui, sans-serif;
+  font-family: Alegreya, Nunito, system-ui, sans-serif;
   color: var(--ink);
-  font-weight: 750;
+  font-weight: 700;
+  font-size: 15px;
 }
 html,
 body {
@@ -122,7 +123,7 @@ button > * {
   align-content: center;
   justify-items: center;
   gap: 12px;
-  font-size: 16px;
+  font-size: 15px;
   background: radial-gradient(ellipse at top, #edf8cf, #b6dbaf);
   color: #325949;
   z-index: 90;
@@ -192,7 +193,7 @@ button > * {
 }
 .north b {
   display: block;
-  font: 30px/1.04 var(--title);
+  font: 29px/1.04 var(--title);
   letter-spacing: -1.05px;
 }
 .north small {
@@ -208,7 +209,7 @@ button > * {
   translate: -50% 0;
   padding: 8px 13px 8px 15px;
   gap: 6px;
-  font-size: 17px;
+  font-size: 16px;
   height: 57px;
 }
 .clock time {
@@ -218,7 +219,7 @@ button > * {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: #613c36;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 1000;
   line-height: 1.1;
 }
@@ -341,7 +342,7 @@ button > * {
   gap: 3px;
 }
 .portrait b {
-  font: 23px/1.1 var(--title);
+  font: 22px/1.1 var(--title);
   font-weight: 400;
   letter-spacing: -0.4px;
   max-width: 142px;
@@ -415,7 +416,7 @@ button > * {
   translate: -50% 0;
   padding: 11px 20px;
   height: 50px;
-  font-size: 16px;
+  font-size: 15px;
   color: #285c48;
   gap: 8px;
 }
@@ -459,9 +460,9 @@ button > * {
 .tag.saying {
   background: #fff9e6;
   color: #714238;
-  font-size: 15px;
+  font-size: 14px;
   padding: 8px 14px;
-  max-width: 220px;
+  max-width: 237px;
   white-space: normal;
 }
 .tag.saying:after {
@@ -492,7 +493,7 @@ button > * {
   translate: -50% 0;
   max-width: min(88vw, 430px);
   border-radius: 30px;
-  font-size: 15px;
+  font-size: 14px;
   padding: 11px 19px;
   background: #4a3542f0;
 }
@@ -547,14 +548,14 @@ dialog header {
   margin-bottom: 17px;
 }
 dialog h2 {
-  font: 27px/1.14 var(--title);
+  font: 26px/1.14 var(--title);
   letter-spacing: -0.6px;
   margin: 0;
   flex: 1;
   overflow-wrap: anywhere;
 }
 dialog h3 {
-  font-size: 16px;
+  font-size: 15px;
   margin: 14px 0 7px;
   font-weight: 950;
 }
@@ -685,7 +686,7 @@ dialog hr {
 }
 .friend span {
   flex: 1;
-  font-size: 16px;
+  font-size: 15px;
 }
 .friend small,
 .location small {
@@ -760,7 +761,7 @@ dialog hr {
   content: '✦';
   position: absolute;
   color: #fff7df;
-  font-size: 33px;
+  font-size: 32px;
   top: 21%;
   left: 14%;
   text-shadow: 0 0 10px #ffbf52;
@@ -768,10 +769,10 @@ dialog hr {
 .preview:after {
   top: 52%;
   left: 82%;
-  font-size: 20px;
+  font-size: 19px;
 }
 .preview b {
-  font: 20px var(--title);
+  font: 19px var(--title);
   padding-inline: 10px;
   word-break: break-word;
 }
@@ -792,7 +793,7 @@ select {
   padding: 9px 12px;
   display: block;
   width: 100%;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   max-width: 100%;
 }
@@ -1005,7 +1006,7 @@ summary {
     --margin: 11px;
   }
   .north b {
-    font-size: 22px;
+    font-size: 21px;
   }
   .north small {
     font-size: 11px;
@@ -1053,7 +1054,7 @@ summary {
     height: 74px;
   }
   .portrait b {
-    font-size: 20px;
+    font-size: 19px;
   }
   .dock {
     gap: 11px;
@@ -1227,7 +1228,7 @@ summary {
   border: 2px solid #e9b96c;
 }
 .north b {
-  font-size: 25px;
+  font-size: 24px;
 }
 .north {
   padding-right: 14px;
@@ -1311,7 +1312,7 @@ summary {
 }
 .duelTop > b,
 #result {
-  font: 32px var(--title);
+  font: 31px var(--title);
   color: #fffbc8;
   text-shadow:
     0 2px 0 #893f4e,
@@ -1336,7 +1337,7 @@ summary {
   border: 2px solid #e7c07d;
 }
 .duelbar b {
-  font: 20px var(--title);
+  font: 19px var(--title);
 }
 .life {
   position: relative;
@@ -1361,7 +1362,7 @@ summary {
 }
 .damage {
   position: absolute;
-  font: 29px var(--title);
+  font: 28px var(--title);
   color: #fffb9f;
   text-shadow:
     0 0 4px #ad3b61,
@@ -1406,10 +1407,10 @@ summary {
     height: 38px;
   }
   .duelbar b {
-    font-size: 15px;
+    font-size: 14px;
   }
   .duelTop > b {
-    font-size: 18px;
+    font-size: 17px;
   }
   .tools {
     scale: 0.85;
@@ -1420,7 +1421,7 @@ summary {
     height: 47px;
   }
   .north b {
-    font-size: 20px;
+    font-size: 19px;
   }
 }
 @media (max-width: 630px) {
@@ -1551,7 +1552,7 @@ summary {
   place-content: center;
   height: 100%;
   color: #fff;
-  font: 30px var(--title);
+  font: 29px var(--title);
   background:
     repeating-linear-gradient(27deg, #fcf0ff21 0 7px, transparent 7px 46px),
     linear-gradient(120deg, #805a8d, #536e9e);
@@ -1612,7 +1613,7 @@ summary {
   opacity: 0.7;
 }
 .duelbar b {
-  font-size: 16px;
+  font-size: 15px;
 }
 .preview .opts {
   z-index: 2;
@@ -1661,4 +1662,54 @@ summary {
 }
 .portal-name {
   pointer-events: none;
+}
+
+.tag.saying {
+  font:
+    700 15px/1.12 Alegreya,
+    serif;
+  text-align: center;
+  min-width: 110px;
+}
+.friend small,
+.smallprint,
+.note {
+  line-height: 1.28;
+}
+.encounter {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 19px;
+  background: linear-gradient(133deg, #ffe6ce, #fff7e6);
+  border: 1px solid #f0c992;
+  margin: 10px 0 16px;
+}
+.encounter img {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  border: 2px solid #fff9df;
+  background: #fad3c3;
+  object-fit: cover;
+}
+.encounter p {
+  margin: 0;
+  font:
+    700 18px/1.25 Alegreya,
+    serif;
+}
+.encounter small {
+  display: block;
+  color: var(--pink);
+  margin-bottom: 5px;
+}
+.sheet h2,
+.north b {
+  font-weight: 700;
+}
+#gameBoard {
+  touch-action: none;
 }

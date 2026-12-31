@@ -1,5 +1,6 @@
+import { decorate } from './districts.js'
 import * as T from 'three'
-import { worlds, realms, gates } from './realms.js'
+import { worlds, realms, gates, booths } from './realms.js'
 import { createCharacter } from './characters.js'
 import { glyph } from './magic.js'
 import { ground } from './simulation.js'
@@ -63,7 +64,7 @@ function label(root, x, y, z, text, color) {
   a.fill()
   a.stroke()
   a.fillStyle = '#fffaed'
-  a.font = '900 46px Nunito, sans-serif'
+  a.font = '700 43px Almendra, sans-serif'
   a.textAlign = 'center'
   a.fillText(text, 192, 59, 328)
   const map = new T.CanvasTexture(c)
@@ -594,10 +595,7 @@ export function landscape(root, realm, targets) {
     label(root, x, 2.27, z, worlds[to].name, color)
     target(x, z, 1.9, 2.96, 'portal', worlds[to].name, to)
   }
-  for (const [x, z, shop] of [
-    [-2.94, 11.68, true],
-    [3.83, 10.28, false],
-  ]) {
+  for (const [x, z, shop] of booths) {
     const accent = shop ? tone : '#fa7098'
     b('drum', x, -0.371, z, 1.37, 0.157, 1.37, rock)
     for (const s of [-1, 1]) {
@@ -621,9 +619,10 @@ export function landscape(root, realm, targets) {
     label(root, x, 2.83, z, shop ? world.npc : 'ARCADE', accent)
     target(x, z, 2.47, 3.61, shop ? 'shop' : 'arcade', shop ? world.npc : 'Arcade')
   }
+  if (!forest) decorate({ b, r, snow, fire, city, gem })
   const npc = createCharacter(vendor(realm))
   npc.scale.setScalar(0.812)
-  npc.position.set(-2.94, -0.255, 11.68)
+  npc.position.set(booths[0][0], -0.255, booths[0][1])
   root.add(npc)
   finish()
   const n = snow ? 760 : fire ? 360 : 0,

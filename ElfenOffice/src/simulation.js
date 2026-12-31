@@ -3,7 +3,8 @@ import {
   worlds,
   civil,
   allowed,
-  terminals,
+  desks,
+  booths,
   gates,
   duelStep,
   steer,
@@ -14,6 +15,7 @@ import {
   purchase,
   winReward,
 } from './realms.js'
+import { socialTypes, canSocialize, chooseMeeting, dialogue, remember, phrase, names } from './social.js'
 export const chiara = {
   id: 'chiara',
   name: 'Chiara',
@@ -43,10 +45,15 @@ export const actions = {
   magic: [pt('Cast a spell'), pt('Casting a spell'), pt('lit up the fountain crystals.'), 'star'],
   wish: [pt('Make a wish'), pt('Making a wish'), pt('tied a wish to the Wishing Tree.'), 'heart'],
   fruit: [pt('Pick fruit'), pt('Picking fruit'), pt('picked healing fruit in the orchard.'), 'heart'],
+  sit: ['Sit', 'Seated', '', 'book'],
+  spin: ['Spin', 'Spinning', '', 'music'],
   duel: [pt('Duel'), pt('Dueling'), '', 'star'],
 }
 export { commands } from './locales/pt-BR.js'
 export const englishCommands = {
+  ...Object.fromEntries(socialTypes.map((k) => [k, k])),
+  spin: 'spin',
+  sit: 'sit',
   work: 'work',
   tea: 'tea',
   read: 'read',
@@ -197,14 +204,6 @@ const starts = [
   [-1.26, 1.93],
   [0.115, -2.27],
 ]
-const exchanges = [
-  [pt('Tea later?'), pt("I'll get two cups!")],
-  [pt('Look at that butterfly!'), pt("It's the color of the sky!")],
-  [pt('Can you help with an idea?'), pt("Let's work on it together!")],
-  [pt('I picked you a flower.'), pt("That's so sweet!")],
-  [pt('I love your work!'), pt('Thanks for helping!')],
-  [pt('Shall we read outside?'), pt("I'll bring a blanket!")],
-]
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const choose = (a) => a[Math.floor(Math.random() * a.length)]
 const clamp = (v) => Math.max(0, Math.min(100, v))
@@ -213,7 +212,7 @@ const stairs = [3.185, 5.5],
   bridge = [6.6, 11],
   brook = [20, 22.55]
 const onStairs = (p) => p.z > stairs[0] && p.z < stairs[1]
-const stalls = [[-2.94, 11.68, 1.21], [3.83, 10.28, 1.21], ...gates.map(([x, z]) => [x, z, 0.89])]
+const stalls = [...booths.map(([x, z]) => [x, z, 1.29]), ...gates.map(([x, z]) => [x, z, 0.89])]
 const obstacles = [
   ...stalls,
   [-4.97, 0.72, 0.98],
@@ -381,7 +380,7 @@ export function readLetter(input, partySize = 1) {
         ? commands[key]
         : Object.hasOwn(englishCommands, key) && englishCommands[key])
     if (!cmd) throw Error(pt('One of these actions is not available in the game.'))
-    if (cmd === 'talk' && partySize < 2) throw Error(pt('Add a friend to chat with first.'))
+    if (socialTypes.includes(cmd) && partySize < 2) throw Error(pt('Add a friend to chat with first.'))
     return cmd
   })
   const id = typeof data.id === 'string' ? data.id.trim().slice(0, 80) : ''
@@ -393,6 +392,7 @@ export function createGame(save = {}, events = {}) {
       suit: '#334565',
       cut: 'blazer',
       ...p,
+      species: p.species || 'fairy',
       home: worlds[p.home] ? p.home : 'dardalo',
     })),
     coins: save.coins ?? 0,
@@ -402,6 +402,7 @@ export function createGame(save = {}, events = {}) {
     minutes: save.minutes ?? 540,
     journal: save.journal || [],
     collection: save.collection || [],
+    bonds: save.bonds || {},
     friends: save.friends || {},
     actors: [],
     focus: save.focus || 'chiara',
@@ -468,6 +469,8 @@ export function createGame(save = {}, events = {}) {
     state.bag[index]--
     p.hp = clamp(p.hp + fruits[index][2])
     p.energy = clamp(p.energy + 12)
+    p.snack = 2.5
+    p.flavor = index
     p.heal = 1.3
     speak(p, pt('Delicious!'), 1.6)
     return true
@@ -485,6 +488,7 @@ export function createGame(save = {}, events = {}) {
     }
     state.actors = state.profiles.map((p, i) => who(p.id) || spawn(p, i))
     for (const p of state.actors) {
+      if ((p.seat || p.destination?.id) && p.action !== 'work' && p.intent !== 'work') free(p)
       if (profile(p.id).species !== 'fairy') land(p)
       if (p.action === 'work' || (p.action === 'walk' && p.intent === 'work'))
         order(p, 'work', null, p.autonomy)
@@ -500,10 +504,15 @@ export function createGame(save = {}, events = {}) {
   }
   function free(p) {
     p.action = 'idle'
+    p.intent = ''
     p.plan = []
     p.until = 2.35
     p.destination = null
     p.partner = null
+    p.social = null
+    p.lead = false
+    p.seat = null
+    p.snack = 0
     p.speech = 0
     p.face = 0.389
   }
@@ -529,7 +538,26 @@ export function createGame(save = {}, events = {}) {
         distance(o.destination || o, point) > minGap,
     )
   }
-  function talk(p, otherId) {
+  function seats(p) {
+    const peers = state.actors.filter((a) => a.realm === p.realm)
+    return [
+      ...desks(peers.length).map(([x, z], i) => ({ id: 'desk' + i, x, z, angle: Math.PI })),
+      ...[-1, 1].map((s, i) => ({
+        id: 'sofa' + i,
+        x: -5.68,
+        z: i ? 1.77 : -0.36,
+        angle: Math.PI / 2,
+        seatX: -6.62,
+        seatZ: 0.41 + s * 0.58,
+      })),
+    ]
+  }
+  function vacant(p, seat) {
+    return state.actors.every(
+      (q) => q === p || q.realm !== p.realm || (q.seat?.id || q.destination?.id) !== seat.id,
+    )
+  }
+  function talk(p, otherId, kind = 'talk', spontaneous = false) {
     const q = otherId
       ? who(otherId)
       : choose(
@@ -540,11 +568,41 @@ export function createGame(save = {}, events = {}) {
               !a.partner &&
               !a.queue.length &&
               a.autonomy &&
-              !a.fighting,
+              !a.fighting &&
+              !a.fly &&
+              !a.cast &&
+              !(duty && a.id === 'chiara') &&
+              a.action !== 'walk' &&
+              (a.action === 'idle' || a.until < 5.3),
           ),
         )
     if (!q || q.realm !== p.realm || q.fly || q.cast || q === p || q.partner || q.fighting) return false
+    if (spontaneous) kind = chooseMeeting(state, p, q)
+    if (!canSocialize(p.realm, kind)) return false
     if (q.id === 'chiara') duty = false
+    function pair(left, right) {
+      if (!open(left, [p, q], 0.96) || !open(right, [p, q], 0.96)) return false
+      if (!route(p, left).length || !route(q, right).length) return false
+      release(q)
+      if (!spontaneous) q.queue = []
+      start(p, 'talk', left)
+      start(q, 'talk', right)
+      p.partner = q.id
+      q.partner = p.id
+      p.social = q.social = kind
+      p.meetingTime = q.meetingTime = 0
+      p.lead = true
+      q.lead = false
+      p.conversation = dialogue(state, p, q, kind)
+      p.spoke = 0
+      return true
+    }
+    if (kind === 'gather') {
+      const pairSpots = spots.fruit
+        .map(([x, z, angle]) => ({ x, z, angle }))
+        .filter((pt) => open(pt, [p, q], 0.96))
+      return pairSpots.length >= 2 && pair(pairSpots[0], pairSpots[1])
+    }
     for (const [x, z] of outdoors(p)
       ? [
           [0, 7.23],
@@ -559,28 +617,22 @@ export function createGame(save = {}, events = {}) {
           [-0.856, 2.196],
           [1.985, 0.575],
         ]) {
-      const left = { x: x - 0.868, z, angle: 1.28 },
-        right = { x: x + 0.868, z, angle: -1.28 }
-      if (!open(left, [p, q]) || !open(right, [p, q])) continue
-      release(q)
+      const gap = kind === 'hug' ? 0.73 : kind === 'date' ? 0.65 : kind === 'spar' ? 1.06 : 0.868
+      const left = { x: x - gap, z, angle: 1.47 },
+        right = { x: x + gap, z, angle: -1.47 }
       const swap = distance(p, right) + distance(q, left) < distance(p, left) + distance(q, right)
-      if (!start(p, 'talk', swap ? right : left) || !start(q, 'talk', swap ? left : right)) {
-        free(p)
-        free(q)
-        continue
-      }
-      p.partner = q.id
-      q.partner = p.id
-      p.lead = true
-      q.lead = false
-      p.conversation = choose(exchanges)
-      p.spoke = 0
-      return true
+      if (pair(swap ? right : left, swap ? left : right)) return true
     }
     return false
   }
   function order(p, type, target = null, auto = false) {
     if (!p || !allowed(p.realm, type)) return false
+    if (
+      type === 'sit' &&
+      target?.seat?.startsWith('desk') &&
+      !seats(p).some((s) => s.id === target.seat)
+    )
+      return false
     if (type !== 'go' || !walkable(p.x, p.z)) land(p)
     release(p)
     p.autonomy = auto
@@ -589,17 +641,36 @@ export function createGame(save = {}, events = {}) {
       p.until = 2
       return true
     }
-    if (type === 'work') {
-      const [x, z] =
-        terminals[state.actors.filter((a) => a.realm === p.realm).indexOf(p)] || terminals[0]
-      return start(p, 'work', { x, z, angle: Math.PI })
+    if (type === 'work' || type === 'sit') {
+      const spots = seats(p),
+        personal = spots[state.actors.filter((a) => a.realm === p.realm).indexOf(p)]
+      const desired = target?.seat
+        ? spots.find((s) => s.id === target.seat)
+        : type === 'sit'
+          ? spots.find((s) => s.id.startsWith('sofa') && vacant(p, s))
+          : personal
+      const choice =
+        desired && vacant(p, desired)
+          ? desired
+          : target?.seat
+            ? null
+            : spots.find((s) => vacant(p, s) && (type === 'sit' || s.id.startsWith('desk')))
+      return !!choice && start(p, type, choice)
     }
-    if (type === 'talk') return talk(p, target?.partner)
+    if (socialTypes.includes(type)) return talk(p, target?.partner, type, auto)
+    if (type === 'spin' && !onStairs(p)) {
+      begin(p, type)
+      return true
+    }
     if (type === 'go' && target) {
       if (walkable(target.x, target.z) && open(target, [p], 0.86)) return start(p, type, target)
       return false
     }
-    if (type === 'wave' || (outdoors(p) && ['dance', 'rest', 'tea', 'read'].includes(type) && !target)) {
+    if (
+      type === 'wave' ||
+      type === 'spin' ||
+      (outdoors(p) && ['dance', 'rest', 'tea', 'read'].includes(type) && !target)
+    ) {
       if (!onStairs(p)) {
         begin(p, type)
         return true
@@ -630,6 +701,7 @@ export function createGame(save = {}, events = {}) {
   function request(id, type, target) {
     const p = who(id)
     if (!p || p.fighting || type === 'duel' || !allowed(p.realm, type)) return false
+    if (target?.seat && !seats(p).some((s) => s.id === target.seat && vacant(p, s))) return false
     if (id === 'chiara') duty = false
     p.queue = []
     return order(p, type, target)
@@ -663,7 +735,9 @@ export function createGame(save = {}, events = {}) {
         : outdoors(p)
           ? ['dance', 'go', 'fish', 'fruit', 'harvest', 'picnic', 'wish', 'magic', 'read']
           : ['work', 'work', 'go', 'read', 'water', 'tea', 'rest', 'dance', 'wave']
-    if (state.actors.length > 1) deck.push('talk', 'talk', 'talk', 'talk')
+    if (!civil(p.realm)) deck.push('spin', outdoors(p) ? 'office' : 'woods')
+    if (!outdoors(p) && !civil(p.realm)) deck.push('sit')
+    if (state.actors.length > 1) deck.push('talk', 'talk', 'talk', 'talk', 'talk', 'talk')
     const options = deck.filter((x) => x !== p.last)
     for (let i = 0; i < 6; i++) if (order(p, choose(options), null, true)) return
     free(p)
@@ -671,6 +745,10 @@ export function createGame(save = {}, events = {}) {
   function begin(p, type) {
     progress(p, type)
     if (type === 'office' || type === 'woods') type = 'go'
+    if (type === 'work' || type === 'sit') {
+      p.seat = p.destination
+      p.angle = p.destination.angle
+    }
     p.action = type === 'go' ? 'idle' : type
     p.face = p.destination?.angle ?? 0.389
     p.last = type
@@ -684,10 +762,11 @@ export function createGame(save = {}, events = {}) {
             : type === 'talk'
               ? 10
               : 9 + Math.random() * 4
+    if (type === 'spin') p.until = 4.5
+    if (type === 'sit' && !p.autonomy) p.until = 60
     if (type !== 'talk') {
       if (type === 'fruit') {
-        for (let i = 0; i < 3; i++) state.bag[i] = Math.min(99, state.bag[i] + 1)
-        events.fruit?.()
+        pickFruit(p)
       }
       const note = actions[type]?.[2]
       if (note) log(profile(p.id).name + ' ' + note, actions[type][3])
@@ -720,6 +799,17 @@ export function createGame(save = {}, events = {}) {
     }
     p.destination = null
   }
+  function pickFruit(p) {
+    // Eat one fresh fruit on the spot and keep the three varieties for later.
+    const index = Math.floor(Math.random() * 3)
+    p.snack = 2.7
+    p.flavor = index
+    p.hp = clamp(p.hp + fruits[index][2])
+    p.energy = clamp(p.energy + 12)
+    p.heal = 1.6
+    for (let i = 0; i < 3; i++) state.bag[i] = Math.min(99, state.bag[i] + 1)
+    events.fruit?.(p.id)
+  }
   function updateChat(p) {
     const q = who(p.partner)
     if (!q) {
@@ -727,23 +817,64 @@ export function createGame(save = {}, events = {}) {
       return
     }
     if (q.action !== 'talk' || !p.lead) return
-    if (!p.spoke) {
-      speak(p, p.conversation[0])
-      p.spoke = 1
+    const kind = p.social
+    p.meetingTime = q.meetingTime = 10 - p.until
+    if (p.spoke < 4 && p.until <= 10.001 - p.spoke * 2.23) {
+      const n = p.spoke++,
+        speaker = n % 2 ? q : p
+      speak(speaker, phrase(p.conversation[n]), 2.21)
+      if (kind === 'perform' && (n === 0 || n === 2)) {
+        const mage = n ? q : p
+        const i = choose([0, 1, 2].filter((i) => skillOf(profile(mage.id), i)[2] <= mage.sp))
+        if (i !== undefined) conjure(mage, profile(mage.id), i)
+      }
+      if (kind === 'gather' && n === 2) {
+        for (const a of [p, q]) {
+          pickFruit(a)
+          progress(a, 'fruit')
+        }
+        if (!state.stars.includes('fruit')) {
+          state.stars.push('fruit')
+          state.total++
+          events.discovery?.('fruit')
+        }
+      }
     }
-    if (p.until <= 5.8 && p.spoke === 1) {
-      speak(q, p.conversation[1])
-      p.spoke = 2
+    if (p.until <= 1.05 && p.spoke === 4) {
+      remember(state, p, q)
+      const text = profile(p.id).name + ' & ' + profile(q.id).name + ' · ' + phrase(names[kind])
+      log(text, kind === 'argue' ? 'chat' : 'heart')
+      p.spoke = 5
+      for (const a of [p, q]) {
+        a.happy = clamp(a.happy + (kind === 'argue' ? -18 : 4))
+        speak(a, kind === 'argue' ? '…' : '♥', 1)
+      }
     }
-    if (p.until <= 1.5 && p.spoke === 2) {
-      const key = [p.id, q.id].sort().join('|')
-      state.friends[key] = (state.friends[key] || 0) + 1
-      log(profile(p.id).name + pt(' and ') + profile(q.id).name + pt(' grew closer.'), 'heart')
-      p.spoke = 3
-      speak(q, '♥', 1.5)
-      speak(p, '♥', 1.5)
+    if (p.until <= 0) {
+      const followup =
+        p.autonomy &&
+        q.autonomy &&
+        !p.queue.length &&
+        !q.queue.length &&
+        !civil(p.realm) &&
+        Math.random() < 0.47
+      release(p)
+      if (followup) {
+        const next = {
+          date: 'tea',
+          talk: 'tea',
+          life: 'sit',
+          spar: 'rest',
+          gather: 'picnic',
+          twirl: 'dance',
+          perform: 'wave',
+        }[kind]
+        if (next) {
+          order(p, next, null, true)
+          order(q, next, null, true)
+        }
+      }
     }
-    if (p.until <= 0) release(p)
   }
   function step(dt) {
     if (duel) advanceDuel(dt)
@@ -755,6 +886,7 @@ export function createGame(save = {}, events = {}) {
       log(pt('A new day dawned in ElfenOffice.'), 'sun')
     }
     for (const p of state.actors) {
+      p.snack = Math.max(0, (p.snack || 0) - dt)
       p.heal = Math.max(0, (p.heal || 0) - dt)
       p.burst = Math.max(0, (p.burst || 0) - dt)
       p.duration = Math.max(0, p.duration - dt)
@@ -767,7 +899,7 @@ export function createGame(save = {}, events = {}) {
       }
       p.sp = clamp(p.sp + dt * (fountain ? 18 : 3.4))
       p.alt += ((p.fly ? p.height : 0) - p.alt) * Math.min(1, dt * 5.4)
-      if (p.fly || p.cast) p.until = 4
+      if (p.fly || (p.cast && p.action !== 'talk')) p.until = 4
       p.hp = Math.min(100, p.hp + dt * 0.82)
       p.speech = Math.max(0, p.speech - dt)
       let face = p.face ?? 0.39
@@ -808,7 +940,16 @@ export function createGame(save = {}, events = {}) {
         const a = state.actors[i],
           b = state.actors[j],
           d = distance(a, b)
-        if (a.fly || b.fly || a.realm !== b.realm || a.fighting || b.fighting || d >= 0.92) continue
+        if (
+          a.partner === b.id ||
+          a.fly ||
+          b.fly ||
+          a.realm !== b.realm ||
+          a.fighting ||
+          b.fighting ||
+          d >= 0.92
+        )
+          continue
         const dx = d ? (a.x - b.x) / d : 1,
           dz = d ? (a.z - b.z) / d : 0
         const shared = a.plan.length > 1 && a.plan[0] === b.plan[0]
@@ -816,7 +957,7 @@ export function createGame(save = {}, events = {}) {
           [a, 1],
           [b, -1],
         ]) {
-          if (p.fighting || p.action === 'work' || (shared && k === 1)) continue
+          if (p.fighting || p.seat || p.action === 'talk' || (shared && k === 1)) continue
           const next = p.plan[0],
             approaching = next && ((next.x - p.x) * dx + (next.z - p.z) * dz) * k < 0
 
@@ -1033,6 +1174,8 @@ export function createGame(save = {}, events = {}) {
   }
   return {
     state,
+    seats,
+    vacant,
     travel,
     fly,
     spell,

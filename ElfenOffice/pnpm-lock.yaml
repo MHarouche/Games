@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/alegreya':
+        specifier: 6.0.1
+        version: 6.0.1
+      '@fontsource/almendra':
+        specifier: 6.0.0
+        version: 6.0.0
       three:
         specifier: 0.170.0
         version: 0.170.0
@@ -177,6 +183,12 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@fontsource/alegreya@6.0.1':
+    resolution: {integrity: sha512-VJKJb6D4/w0E3B+3AUp1v6Zvb3/eNXjYjoehU+7F6NBoC4cJCOgCVxI6LU6uzu6mHk0UjhHjUq1BAY5IWrAoKg==}
+
+  '@fontsource/almendra@6.0.0':
+    resolution: {integrity: sha512-PHAHwY9UQSSW3jsF44XIFdUB+ImusCuG6Z9rNiiDORy30hh2rHZgJw+WzgK4Zl8QulBTPFBHFwff0Dgoxv+A5A==}
+
   esbuild@0.27.3:
     resolution: {integrity: sha512-8VwMnyGCONIs6cWue2IdpHxHnAjzxnw2Zr7MkVxB2vjmQ2ivqGFb4LEG3SMnv0Gb2F/G/2yA8zUaiL1gywDCCg==}
     engines: {node: '>=18'}
@@ -279,6 +291,10 @@ snapshots:
 
   '@esbuild/win32-x64@0.27.3':
     optional: true
+
+  '@fontsource/alegreya@6.0.1': {}
+
+  '@fontsource/almendra@6.0.0': {}
 
   esbuild@0.27.3:
     optionalDependencies:

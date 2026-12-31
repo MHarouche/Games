@@ -1,4 +1,14 @@
 export const commands = {
+  abracar: 'hug',
+  namorar: 'date',
+  discutir: 'argue',
+  vida: 'life',
+  colherjuntos: 'gather',
+  brincar: 'spar',
+  demonstrar: 'perform',
+  piruetas: 'twirl',
+  girar: 'spin',
+  sentar: 'sit',
   trabalhar: 'work',
   cha: 'tea',
   ler: 'read',
@@ -43,6 +53,15 @@ export function instructionsPT({
 
 export const letterActions = (data) => data.acoes || data.actions || [data.acao || data.action]
 const strings = {
+  'arrived in ElfenOffice.': 'chegou ao ElfenOffice.',
+  'Three blue shards give you a shield.': 'Três cristais azuis dão um escudo.',
+  'Hover for range. Upgrade for knockback and splash damage.':
+    'Passe o mouse para ver o alcance. Melhorias empurram inimigos e causam dano em área.',
+  'Letters add time. Two letters heal you.':
+    'As cartas dão tempo extra. Duas cartas recuperam um coração.',
+  'Guard heavy blows to recover 1 HP.': 'Defenda golpes fortes para recuperar 1 HP.',
+  Shield: 'Escudo',
+  'Tap to start': 'Clique para começar',
   Fairy: 'Fada',
   Elf: 'Elfo',
   Sprite: 'Duende',

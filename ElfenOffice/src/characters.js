@@ -1491,6 +1491,17 @@ export function createCharacter(profile) {
   const knees = legs.map((limb) => hinge(limb, -0.33))
   const wings = makeWings(profile, node, material)
   const props = makeProps(node, material)
+  const bites = ['#ff4652', '#9acb30', '#a358bb'].map((color, i) => {
+    const fruit = new Sculpture()
+    fruit.oval(color, 0, 0, 0, 0.135, 0.14, 0.135)
+    fruit.oval(i === 1 ? '#b7d435' : color, 0, 0.068, 0, i === 1 ? 0.089 : 0.115, 0.09, 0.099)
+    fruit.oval(leaf, 0.055, 0.15, 0, 0.085, 0.037, 0.031, 0.6)
+    fruit.oval('#fff1b4', -0.061, 0.04, 0.107, 0.024, 0.038, 0.018)
+    return fruit.make(node, material)
+  })
+  const token = new Sculpture()
+  heart(token, 0, 0, 0, 0.11)
+  const affection = token.make(node, material)
   const locks = node.children.filter((item) => item.userData.hairSide)
   const weapon = makeWeapon(profile, node, material)
   const phase =
@@ -1501,12 +1512,31 @@ export function createCharacter(profile) {
   const joints = [...arms, ...legs, node, head],
     poses = joints.map(() => new THREE.Quaternion())
   let last = -100
-  root.userData.animate = (time, action = 'idle', speed = 0, fighter) => {
+  root.userData.animate = (time, action = 'idle', speed = 0, fighter, actor = {}) => {
     const t = time + phase,
       slow = sin(t * 2.25),
       step = sin(t * 12),
       beat = sin(t * 5.34),
       sway = sin(t * 2.67)
+    const seated = action === 'sit' || action === 'work',
+      snacking = action === 'snack',
+      spin = action === 'spin' || action === 'twirl',
+      hug = action === 'hug' && actor.meetingTime >= 2.4 && actor.meetingTime < 8.8,
+      date = action === 'date' && actor.meetingTime > 3.8,
+      spar = action === 'spar',
+      argument = action === 'argue'
+    const mime = sin(time * 6.5 + (actor.lead ? 0 : PI)),
+      bite = Math.max(0, sin((2.7 - (actor.snack || 0)) * 3.45))
+    affection.visible = hug || date
+    if (affection.visible) affection.position.set(0.35 * sin(t * 2), 2.42 + 0.08 * slow, 0.08)
+    for (let i = 0; i < bites.length; i++) {
+      const fruit = bites[i]
+      fruit.visible = snacking && actor.flavor === i
+      if (fruit.visible) {
+        fruit.position.set(0.08, 1.08 + bite * 0.36, 0.51 - bite * 0.07)
+        fruit.scale.setScalar(0.48 + 0.2 * actor.snack)
+      }
+    }
     const fight = !!fighter,
       cast = fighter?.attack?.phase ?? 0,
       strike = sin(PI * cast),
@@ -1519,7 +1549,7 @@ export function createCharacter(profile) {
     }
     const walk = action === 'walk' ? Math.min(1, max(0.42, speed)) : 0
     const dancing = action === 'dance',
-      talking = action === 'talk',
+      talking = ['talk', 'life', 'perform', 'gather', 'argue'].includes(action),
       resting = action === 'rest'
     const working = action === 'work',
       waving = action === 'wave'
@@ -1541,6 +1571,32 @@ export function createCharacter(profile) {
     node.position.z = fight ? 0.19 * strike : 0
     node.rotation.y = dancing ? 0.59 * sway + 0.24 * cos(t * 5.34) : fight ? 0.42 * strike - 0.16 : 0
     node.rotation.x = fight ? strike * 0.145 - hit * 0.57 : walk ? 0.073 : 0
+    if (seated) {
+      node.position.y = -0.088 + slow * 0.008
+      node.rotation.x = working ? 0.115 : -0.062
+    }
+    if (spin) {
+      node.rotation.y = time * 5.86
+      node.position.y += 0.17 + 0.17 * beat
+      node.rotation.z = 0.097 * sway
+    }
+    if (spar) {
+      node.position.z = mime * 0.53
+      node.rotation.y = 0.4 * mime
+      node.position.y += Math.abs(mime) * 0.14
+    }
+    if (hug || date) {
+      const motion = hug
+        ? Math.min(1, (actor.meetingTime - 2.4) * 2.1, (8.8 - actor.meetingTime) * 2.1)
+        : 1
+      node.position.z = (hug ? 0.36 : 0.076) * motion
+      node.rotation.x = (hug ? 0.037 : 0.01) * motion
+      node.position.x = (hug ? -0.19 : -0.05) * motion
+    }
+    if (argument) {
+      node.rotation.z = beat * 0.08
+      node.position.z = 0.12 * beat
+    }
     if (fight) node.position.y += strike * 0.13
     head.rotation.x =
       -0.238 +
@@ -1550,12 +1606,20 @@ export function createCharacter(profile) {
       sip * 0.108
     head.rotation.y = reading ? 0.067 * slow : working ? 0 : 0.129 * sin(t * 1.33)
     head.rotation.z = resting ? 0.21 : dancing ? -0.172 * beat : 0.044 * sin(t * 1.58)
+    if (hug || date) {
+      head.rotation.z = 0.21
+      head.rotation.y = -0.37
+    }
+    if (snacking) head.rotation.x += 0.27 * bite
     for (let i = 0; i < 2; i++) {
       const s = sides[i]
       if (wings[i]) wings[i].rotation.y = s * (0.32 + 0.286 * sin(t * (walk ? 12 : 7.5)))
       legs[i].rotation.x =
         fight && !walk ? s * 0.31 : dancing ? -0.63 * max(0, s * beat) : s * walk * step * 0.633
       legs[i].rotation.z = s * (dancing ? 0.194 + 0.18 * s * sway : 0.042)
+      knees[i](seated ? 1.52 : walk ? 0.75 * max(0, s * step) : spin && i === 0 ? 1.23 : 0)
+      if (seated) legs[i].rotation.x = -1.49
+      if (spin && i === 0) legs[i].rotation.x = 0.18
       let rx = -0.139 - s * walk * step * 0.618,
         ry = 0,
         rz = s * (0.206 + 0.036 * slow)
@@ -1565,6 +1629,20 @@ export function createCharacter(profile) {
       } else if (fight) {
         rx = s < 0 ? -1.06 - strike * 0.942 : -0.46 - strike * 0.32
         rz = s * 0.19
+      } else if (hug || date) {
+        rx = hug ? -1.43 : -0.98
+        ry = -s * (hug ? 0.17 : 0.36)
+        rz = s * (hug ? 0.32 : 0.12)
+      } else if (snacking) {
+        rx = -1.2 - 0.84 * bite
+        ry = -s * 0.37
+        rz = 0
+      } else if (spin) {
+        rx = -0.57
+        rz = s * (1.36 + 0.34 * slow)
+      } else if (spar || argument) {
+        rx = -0.91 - (s > 0 ? 0.44 + 0.46 * mime : 0.19)
+        rz = s * 0.23
       } else if (working) {
         rx = -1.048 + s * 0.046 * sin(t * 12)
         ry = s * 0.257
@@ -1584,17 +1662,23 @@ export function createCharacter(profile) {
         ry = -s * 0.863
         rz = 0
       }
-      const elbow = working
-        ? -0.64 + 0.08 * sin(t * 12 + s)
-        : reading || tea
-          ? -0.87
-          : dancing
-            ? -0.59 - 0.4 * s * sway
-            : fight
-              ? -0.49 + 0.36 * strike
-              : walk
-                ? -0.39 - 0.2 * s * step
-                : -0.18
+      const elbow = snacking
+        ? -1.03
+        : hug
+          ? -0.72
+          : spar
+            ? -1.05 + 0.77 * mime
+            : working
+              ? -0.64 + 0.08 * sin(t * 12 + s)
+              : reading || tea
+                ? -0.87
+                : dancing
+                  ? -0.59 - 0.4 * s * sway
+                  : fight
+                    ? -0.49 + 0.36 * strike
+                    : walk
+                      ? -0.39 - 0.2 * s * step
+                      : -0.18
       elbows[i](elbow)
       arms[i].userData.elbow = elbow
       arms[i].rotation.set(rx - elbow * 0.49, ry, rz, 'YXZ')

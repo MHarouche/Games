@@ -1,5 +1,5 @@
 import { pt } from './locales/pt-BR.js'
-import { terminals } from './realms.js'
+import { desks } from './realms.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -700,12 +700,12 @@ export function createStudio(scene, realm = 'dardalo', count = 4) {
       }
     })
   }
-  for (const [x, station] of terminals.slice(0, Math.max(4, count))) {
+  for (const [index, [x, station]] of desks(count).entries()) {
     const s = Math.sign(x),
       z = station - 0.954,
-      narrow = Math.abs(x) > 5
+      narrow = count > 4
     const f = group(root, x, 0, z)
-    f.scale.x = narrow ? 0.752 : 0.86
+    f.scale.x = narrow ? 0.677 : 0.855
     shadow(f, 0, 0, 3.85, 1.834)
     for (const px of [-1.124, 1.124]) {
       for (const pz of [-0.397, 0.397]) {
@@ -765,6 +765,25 @@ export function createStudio(scene, realm = 'dardalo', count = 4) {
       'work',
       s < 0 ? pt('Creative desk') : pt('Research desk'),
     )
+    targets.at(-1).userData.seat = 'desk' + index
+    const fabric = ['#56ad99', '#e98696', '#9081c3', '#e9a156', '#68a4bf', '#c680b8'][index]
+    const chair = group(root, x, 0, station)
+    shadow(chair, 0, 0.02, 1.23, 1.08)
+    for (const s of [-1, 1]) {
+      for (const u of [-1, 1]) {
+        cyl(chair, s * 0.325, 0.3, u * 0.27, 0.055, 0.043, 0.58, wood)
+        cyl(chair, s * 0.325, 0.08, u * 0.27, 0.048, 0.052, 0.141, brass)
+      }
+      cyl(chair, s * 0.36, 0.82, 0.34, 0.052, 0.06, 0.76, wood)
+      ball(chair, s * 0.36, 1.22, 0.34, 0.074, 0.08, 0.074, brass)
+    }
+    box(chair, 0, 0.535, 0, 0.91, 0.12, 0.79, wood, 0.054)
+    box(chair, 0, 0.63, 0, 0.88, 0.135, 0.76, fabric, 0.061)
+    box(chair, 0, 0.932, 0.343, 0.77, 0.47, 0.135, wood, 0.079)
+    box(chair, 0, 0.946, 0.386, 0.672, 0.372, 0.112, fabric, 0.057)
+    for (let k = -1; k <= 1; k++) ball(chair, k * 0.182, 0.95, 0.446, 0.031, 0.031, 0.017, brass)
+    hit(x, 0.66, station + 0.12, 1.04, 1.23, 0.86, 'sit', 'Chair')
+    targets.at(-1).userData.seat = 'desk' + index
   }
   const couch = group(root, -6.917, 0, 0.41, PI * 0.5)
   shadow(couch, 0, 0, 3.439, 1.98)
@@ -789,7 +808,10 @@ export function createStudio(scene, realm = 'dardalo', count = 4) {
     ).rotation.set(-0.193, 0.186, dx * -0.332)
     bloom(couch, 0.821 * dx, 0.99, 0.132, 0.167, dx < 0 ? '#e58f85' : '#ffffce', -0.22)
   }
-  hit(-6.917, 0.65, 0.41, 1.44, 1.386, 2.877, 'rest', pt('Velvet couch'))
+  for (const i of [0, 1]) {
+    hit(-6.917, 0.65, 0.41 + (i ? 0.678 : -0.678), 1.48, 1.39, 1.35, 'sit', pt('Velvet couch'))
+    targets.at(-1).userData.seat = 'sofa' + i
+  }
   const side = group(root, -4.97, 0, 0.72)
   shadow(side, 0, 0, 1.51, 1.42)
   cyl(side, 0, 0.292, 0, 0.188, 0.26, 0.59, wood)

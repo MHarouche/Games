@@ -1,6 +1,6 @@
 # ElfenOffice
 
-A little 3D office for an unusual team. Chiara starts in Dárdalo. Watch her work, wander down to the brook, or invite a new teammate. Leave the window in the Windows tray and the characters will carry on with their day.
+An autonomous team shares a 3D fantasy office. Chiara starts in Dárdalo. Watch her work, wander down to the brook, or invite a new teammate. Leave the window in the Windows tray and the characters will carry on with their day.
 
 ![Chiara at the forest office](forest-office.png)
 
@@ -38,6 +38,16 @@ Complete each realm's three objectives for a one-time reward of 20 coins. Each a
 
 Switch between English and Brazilian Portuguese in Settings. Click the shopkeeper or the arcade booth in separate parts of the map. Use the fountain to recover HP and SP, or eat healing fruit from the Tree of Delights.
 
+## Social life
+
+![Chiara and Muse sharing a hug in the forest office](friends.png)
+
+Click the active portrait and choose **Socialize**, or click another character in the same realm. Friends remember time together. They can hug, go on dates, disagree, reconcile, gather fruit, practice magic, spin and play fight. These interactions use a local simulation and bilingual dialogue. Each harvest includes a snack, and three more fruits go into the shared bag.
+
+Select a chair, a computer or either sofa cushion to sit. Occupied seats are reserved. Press M to walk to the shop or arcade. The host greets you on arrival.
+
+In Shinoa, collect three blue shards for a shield. In Krypta, hover over a tower to see its range. Level two adds knockback and level three adds splash damage. In Fairylimer, each envelope gives two extra seconds and every pair restores one heart.
+
 ## Friendly duels
 
 ![A fairy casting Star Shower](star-shower.png)
@@ -63,7 +73,7 @@ pnpm build
 pnpm test
 ```
 
-Open `ElfenOffice.html` for a standalone browser session. It includes Three.js, local fonts and audio. Browser saves are scoped to the browser profile. For the two end-to-end suites, install Google Chrome and run `pnpm run test:browser`.
+Open `ElfenOffice.html` for a standalone browser session. It includes Three.js, local fonts and audio. Browser saves are scoped to the browser profile. For the three end-to-end suites, install Google Chrome and run `pnpm run test:browser`.
 
 ### Windows desktop
 
@@ -98,6 +108,10 @@ Use a fresh ID for each file update and one to eight actions. The prompt lists a
 
 On Windows, **Work together in Codex** uses the foreground window and idle time to infer activity. An optional local integration can signal an existing instance with `ElfenOffice.exe --work` and `ElfenOffice.exe --free`. These flags carry no text.
 
+## Optional automatic publishing
+
+Clones build offline by default. When the local Git setting `elfenoffice.publishTo` matches the push URL for origin, a successful build on main runs tests, commits supported project files and pushes them. The publisher skips staged work and rejects common private data patterns. Review changes before a public build. Set `ELFENOFFICE_NO_PUBLISH=1` for a local preview or run `git config --local --unset elfenoffice.publishTo` to turn off publishing.
+
 ## Source guide
 
 - `src/simulation.js` handles routines, paths, conversations, envelopes and save state.
@@ -107,4 +121,4 @@ On Windows, **Work together in Codex** uses the foreground window and idle time 
 - `src/game.js` coordinates the interface, controls, desktop messages and game loop. Brazilian Portuguese translations and command aliases live in `src/locales`.
 - `windows/` contains the desktop host and build script. `tests/` contains simulation and browser checks.
 
-Three.js and the bundled fonts retain their licenses under `vendor/`. The Windows build includes the WebView2 license and notice alongside its runtime libraries.
+The build embeds the Three.js, Nunito, Caprasimo, Almendra and Alegreya licenses. The Windows build includes the WebView2 license and notice alongside its runtime libraries.
