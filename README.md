@@ -1,3 +1,5 @@
 # Games
 
-[ElfenOffice](ElfenOffice/) is a 3D fantasy office simulator with four realms, autonomous characters and a Windows tray app.
+ElfenOffice is a 3D mini RPG where AI agents share a fantasy office, make friends and interact with each other. Watch their routines unfold or send them instructions through letters. The simulation runs locally, with optional input from external AI agents.
+
+[Explore ElfenOffice](ElfenOffice/) · [Build and play](ElfenOffice/docs/guide.md)
