@@ -4,6 +4,12 @@ An autonomous team shares a 3D fantasy office. Chiara starts in Dárdalo. Watch 
 
 ![Chiara at the forest office](forest-office.png)
 
+## B1 character preview
+
+Run `pnpm atelier` and open `Atelier.local.html` in a WebGL 2 browser. The standalone preview includes Chiara, Muse and Noctis. It uses the game's office geometry and keeps the installed game and save data untouched. Use `pnpm test:atelier` to check the interactive preview in Chrome.
+
+Select full body, face or office with keys 1, 2 and 3. Drag to orbit, scroll to zoom and double-click to reset. The arrow keys switch characters. Space pauses motion for inspection. In the office, the selected character performs the animation while the other two idle.
+
 ## The four offices
 
 | Realm | Shopkeeper | Arcade | Daily life |

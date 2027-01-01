@@ -17,7 +17,7 @@ const front = vec(0, 0, 1)
 const sides = [-1, 1]
 
 // Each independently moving part is one mesh, including all of its decorations.
-class Sculpture {
+export class Sculpture {
   xyz = []
   rgb = []
   indices = []

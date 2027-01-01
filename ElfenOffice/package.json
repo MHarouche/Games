@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "atelier": "node scripts/atelier.mjs",
+    "test:atelier": "node tests/atelier.cjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/worlds.cjs && node tests/integration.cjs && node tests/interactions.cjs && node tests/adventure.cjs"
   },

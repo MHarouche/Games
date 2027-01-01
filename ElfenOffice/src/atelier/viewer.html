@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ElfenOffice · Atelier B1</title>
+    <style>
+      /*fonts*/
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        color: #fff5e5;
+        font:
+          16px Alegreya,
+          Georgia,
+          serif;
+        background: radial-gradient(ellipse at 51% 38%, #63729c 0%, #3c416c 36%, #252544 68%, #14172f);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        border: none;
+        background: none;
+        cursor: pointer;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100dvh;
+        cursor: grab;
+        touch-action: none;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+
+      :root {
+        --gold: #f9d89f;
+        --glass: linear-gradient(143deg, #1b203bed, #28284ddb);
+        --accent: #ffabd0;
+      }
+      body {
+        background: radial-gradient(ellipse at 51% 44%, #8d80aa 0%, #46567e 38%, #252946 70%, #121627);
+      }
+      main {
+        display: block;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        user-select: none;
+        --pad: clamp(15px, 2.85vw, 56px);
+      }
+      main > * {
+        position: absolute;
+      }
+      button,
+      .tools {
+        pointer-events: auto;
+      }
+      button {
+        border-radius: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          background-color 0.18s,
+          color 0.18s,
+          box-shadow 0.18s;
+      }
+      button:hover {
+        background: #ffffff22;
+      }
+      button:focus-visible {
+        outline: 2px solid #fff6c1;
+        outline-offset: 3px;
+      }
+      h1,
+      h2,
+      b {
+        font-family: Almendra, Georgia, serif;
+        margin: 0;
+        font-weight: 500;
+      }
+      .brand {
+        top: var(--pad);
+        left: var(--pad);
+        text-shadow: 0 2px 9px #18132e77;
+      }
+      .brand h1 {
+        font-size: clamp(26px, 2.6vw, 48px);
+      }
+      .brand small,
+      .info small {
+        font: 600 10px system-ui;
+        letter-spacing: 0.27em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+      .brand small {
+        display: block;
+        text-align: center;
+      }
+      .tools,
+      .controls,
+      .actors,
+      .views,
+      .tabs {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .tools,
+      .views,
+      .tabs,
+      .actors,
+      .controls > button {
+        background: var(--glass);
+        border: 1px solid #ffda9d70;
+        box-shadow:
+          0 7px 25px #0b0f2c33,
+          inset 0 0 0 3px #15192e50;
+      }
+      .tools {
+        right: var(--pad);
+        top: var(--pad);
+        border-radius: 26px;
+        padding: 4px;
+      }
+      svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .tools button {
+        width: 37px;
+        height: 37px;
+        font-size: 14px;
+      }
+      .info {
+        left: 5.4%;
+        top: 41%;
+        width: 20%;
+        text-shadow: 0 1px 9px #1b183276;
+      }
+      .info h2 {
+        font-size: clamp(40px, 5.73vw, 98px);
+        letter-spacing: -0.04em;
+        line-height: 1.06;
+      }
+      .info em {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--accent);
+        font-style: normal;
+        font-size: clamp(14px, 1.33vw, 22px);
+      }
+      .info em:before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        background: currentColor;
+        transform: rotate(45deg);
+      }
+      .info i {
+        display: block;
+        height: 1px;
+        background: linear-gradient(to right, var(--gold), transparent);
+        width: 66%;
+        margin: 18px 0;
+      }
+      .actors {
+        right: var(--pad);
+        top: 47%;
+        transform: translateY(-50%);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 7px;
+        border-radius: 29px;
+      }
+      .actors button {
+        justify-content: flex-start;
+        padding: 7px 18px 7px 8px;
+        gap: 10px;
+        font: 19px Almendra;
+      }
+      .actors svg {
+        width: 33px;
+        height: 33px;
+        border-radius: 50%;
+        padding: 6px;
+        border: 1px solid #ffffff4a;
+        background: var(--c);
+        color: #fff8e3;
+      }
+      button.active,
+      button.active:hover {
+        color: #3a2644;
+        background: linear-gradient(125deg, #fbe4b8, #fff8ea);
+        box-shadow: 0 1px 8px #ffcc9938;
+      }
+      .views,
+      .controls {
+        left: 50%;
+        transform: translateX(-50%);
+        border-radius: 36px;
+        padding: 5px;
+        white-space: nowrap;
+      }
+      .controls {
+        bottom: 3.5%;
+        gap: 11px;
+      }
+      .tabs {
+        border-radius: 37px;
+        padding: 6px;
+      }
+      .tabs button,
+      .views button {
+        gap: 7px;
+        padding: 11px 18px;
+        font-size: 16px;
+      }
+      .controls > button {
+        border-radius: 50%;
+        width: 54px;
+        height: 54px;
+        color: var(--gold);
+      }
+      .views {
+        top: var(--pad);
+      }
+      .hint {
+        margin: 0;
+        text-shadow: 0 1px 5px #151027;
+        bottom: 2.8%;
+        left: var(--pad);
+        color: #f9e7dfe0;
+        font-size: 14px;
+      }
+      .office .info {
+        display: none;
+      }
+      .office .hint,
+      .office .brand {
+        text-shadow: 0 2px 3px #151026;
+        color: #fff;
+      }
+      .office main {
+        background: linear-gradient(#120e2b72, transparent 18%, transparent 76%, #0f122969);
+      }
+      .portrait .info {
+        display: none;
+      }
+      .portrait .hint {
+        display: none;
+      }
+      @media (max-width: 1220px) {
+        .hint {
+          display: none;
+        }
+        .tabs button,
+        .views button {
+          padding: 8px 11px;
+          font-size: 15px;
+        }
+        .actors button {
+          padding: 5px;
+        }
+        .actors span {
+          display: none;
+        }
+        .info {
+          left: 3%;
+        }
+        .info h2 {
+          font-size: 5vw;
+        }
+      }
+      @media (max-width: 730px), (max-height: 490px) {
+        .info {
+          display: none;
+        }
+        .brand h1 {
+          font-size: 21px;
+        }
+        .brand small {
+          font-size: 8px;
+        }
+        .views {
+          top: 77px;
+        }
+        .views button,
+        .tabs button {
+          padding: 7px;
+          font-size: 14px;
+        }
+        .controls {
+          bottom: 12px;
+          gap: 4px;
+        }
+        .controls > button {
+          width: 39px;
+          height: 39px;
+        }
+        .tabs {
+          gap: 2px;
+        }
+        .tabs svg {
+          display: none;
+        }
+        .actors svg {
+          width: 26px;
+          height: 26px;
+        }
+        .tools button {
+          width: 30px;
+          height: 30px;
+        }
+        .actors {
+          right: 9px;
+          padding: 3px;
+        }
+      }
+      @media (max-height: 490px) {
+        .views {
+          top: 10px;
+        }
+        .tabs button,
+        .views button {
+          padding: 4px 9px;
+        }
+        .controls {
+          bottom: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <main></main>
+    <script>
+      /*code*/
+    </script>
+  </body>
+</html>
