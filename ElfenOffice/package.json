@@ -1,13 +1,13 @@
 {
   "name": "elfenoffice",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "packageManager": "pnpm@11.19.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/worlds.cjs && node tests/integration.cjs && node tests/interactions.cjs"
+    "test:browser": "node tests/worlds.cjs && node tests/integration.cjs && node tests/interactions.cjs && node tests/adventure.cjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "6.0.1",

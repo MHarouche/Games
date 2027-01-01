@@ -146,10 +146,228 @@ export function glyph(color, inner = false) {
   m.rotation.x = -Math.PI / 2
   return m
 }
+// Each cast draws its own silhouette on top of the rotating floor seal.
+function signature(root, profile) {
+  const race = profile.species
+  const colors = {
+    fairy: ['#ff6ab5', '#aaffc1', '#ffdf6f'],
+    elf: ['#addfff', '#52fb96', '#58f7d1'],
+    sprite: ['#ff9b48', '#ffd270', '#ff5539'],
+    vampire: ['#fc2366', '#b25df6', '#ed113b'],
+  }[race]
+  const gem = new T.Object3D()
+  const facets = new T.InstancedMesh(
+    shard,
+    new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }),
+    96,
+  )
+  facets.frustumCulled = false
+  const halo = new T.Mesh(
+    new T.TorusGeometry(1, 0.043, 6, 64),
+    new T.MeshBasicMaterial({ transparent: true, depthWrite: false }),
+  )
+  root.add(facets, halo)
+  return (p, t) => {
+    const c = p.cast,
+      id = c?.i ?? p.lastCast ?? 0
+    facets.visible = !!c || p.burst > 0
+    halo.visible = false
+    if (!facets.visible) return
+    const v = c ? 0 : 1 - p.burst / 1.15,
+      h = c?.phase ?? 1,
+      u = Math.min(1, v * 1.8)
+    const r = 0.72 + h * 0.65,
+      fade = c ? 1 : Math.min(1, (1 - v) * 2)
+    const main = new T.Color(colors[id]),
+      light = new T.Color('#fffad1')
+    let count = 0
+    function mark(x, y, z, w, l, d, turn = 0, pitch = 0, yaw = 0, bright = false) {
+      gem.position.set(x, y, z)
+      gem.rotation.set(pitch, yaw, turn, 'YXZ')
+      gem.scale.set(w, l, d)
+      gem.updateMatrix()
+      facets.setMatrixAt(count, gem.matrix)
+      facets.setColorAt(count++, bright ? light : main)
+    }
+    function ring(y, z, size, pitch = 0) {
+      halo.visible = true
+      halo.material.color.copy(main)
+      halo.material.opacity = 0.88 * fade
+      halo.rotation.x = pitch
+      halo.position.set(0, y, z)
+      halo.scale.setScalar(size)
+    }
+    const cos = Math.cos,
+      sin = Math.sin
+    for (let i = 0; i < 24; i++) {
+      const a = (i * tau) / 24,
+        b = a + t * 2,
+        x = cos(b),
+        z = sin(b),
+        q = (i * 0.618 + t * 0.6) % 1
+      if (race === 'fairy') {
+        if (id === 0) {
+          const k = i % 8,
+            angle = (Math.floor(i / 8) * tau) / 3 + t * 1.7
+          mark(
+            cos(angle) * r + cos((k * tau) / 8) * 0.2,
+            1.5 + sin(angle) * r * 0.7 + sin((k * tau) / 8) * 0.2,
+            0.64 + u * 4,
+            0.104,
+            0.207,
+            0.078,
+            (k * tau) / 8,
+            0,
+            0,
+            k % 3 === 0,
+          )
+        } else if (id === 1) {
+          mark(
+            x * r * (1 - 0.52 * h),
+            0.5 + 0.6 * h,
+            z * r * (1 - 0.52 * h),
+            0.18,
+            1.17,
+            0.08,
+            0,
+            0.42 + u,
+            b * -1 + Math.PI / 2,
+            i % 3 === 0,
+          )
+          mark(x * 1.2, 3 * q, z * 1.2, 0.024, 0.13, 0.024, 0, 0, 0, true)
+        } else {
+          for (let k = 0; k < 3; k++)
+            mark(
+              x * 2.64,
+              4.94 * (1 - q),
+              z * 2.6 + u * 2,
+              0.049,
+              0.28,
+              0.06,
+              (k * Math.PI) / 3,
+              0,
+              0,
+              k === 2,
+            )
+        }
+      } else if (race === 'elf') {
+        if (id === 0) {
+          mark(cos(a) * 0.91, 1.26 + sin(a) * 0.91, 0.68, 0.036, 0.18, 0.06, -a, 0, 0, i % 2 === 0)
+          if (i < 3) mark(0, 1.26, 1.26 + u * 6, 0.051, 1.41, 0.06, i, Math.PI / 2, 0, true)
+        } else if (id === 1) {
+          const height = (0.36 + q * 2.3) * h
+          for (let k = 0; k < 3; k++)
+            mark(
+              cos(a + 0.17 * k) * r,
+              (height * (k + 0.5)) / 3,
+              sin(a + 0.17 * k) * r + u * 3,
+              0.088,
+              height * 0.24,
+              0.085,
+              0.26,
+              0,
+              -a,
+              k === 2,
+            )
+        } else {
+          const angle = (i - 11.5) * 0.092
+          mark(
+            sin(angle) * (r + u * 5),
+            1.1 + q * 1.35,
+            cos(angle) * (r + u * 5),
+            0.06,
+            0.72,
+            0.06,
+            0,
+            Math.PI / 2,
+            angle,
+            i % 4 === 0,
+          )
+        }
+      } else if (race === 'sprite') {
+        if (id === 0)
+          mark(
+            x * (r + u * 2),
+            0.14,
+            z * (r + u * 2),
+            0.136,
+            0.3 + q * h,
+            0.26,
+            0,
+            0.42,
+            -b,
+            i % 4 === 0,
+          )
+        if (id === 1)
+          mark(
+            x * r,
+            1 + sin(t * 3 + i) * 0.13,
+            z * r,
+            0.24,
+            0.88,
+            0.075,
+            0,
+            0,
+            Math.PI / 2 - b,
+            i % 3 === 0,
+          )
+        if (id === 2)
+          mark(
+            x * (0.3 + q) * r,
+            3.86 - u * 3.5 + q,
+            z * r + u * 3,
+            0.37,
+            0.56 + q,
+            0.43,
+            b,
+            -0.44,
+            0,
+            i % 3 === 0,
+          )
+      } else {
+        if (id === 0)
+          mark(
+            x * 0.63 * (1 - u),
+            1.31 + z * 0.56,
+            1 + (1 - u) * q * 4,
+            0.103,
+            0.22,
+            0.11,
+            b,
+            0,
+            0,
+            i % 6 === 0,
+          )
+        if (id === 1) {
+          for (const side of [-1, 1])
+            mark(
+              x * 1.94 + side * 0.11,
+              0.49 + q * 2.6,
+              z * 1.64 + u * 3,
+              0.056,
+              0.23,
+              0.085,
+              side * (1 + sin(t * 18 + i) * 0.52),
+            )
+        }
+        if (id === 2)
+          mark(cos(a) * r, 2.96 + sin(a) * r, -0.5, 0.064, 0.32 + 0.42 * q, 0.062, a, 0, 0, i % 5 === 0)
+      }
+    }
+    if (race === 'vampire' && id === 2) ring(2.96, -0.5, r)
+    if (race === 'elf' && id === 0) ring(1.26, 0.68, 0.93)
+    if (race === 'sprite' && id === 0) ring(0.11, 0, r + u * 2, Math.PI / 2)
+    facets.count = count
+    facets.material.opacity = 0.96 * fade
+    facets.instanceMatrix.needsUpdate = true
+    facets.instanceColor.needsUpdate = true
+  }
+}
 export function aura(model, profile) {
   map ??= glowMap()
   const root = new T.Group()
   model.add(root)
+  const animateSignature = signature(root, profile)
   const hue = hues[profile.species],
     tint = new T.Color(hue)
   const lit = new T.MeshBasicMaterial({
@@ -221,6 +439,7 @@ export function aura(model, profile) {
   return (t, p, f) => {
     root.visible = !profile.human
     if (!root.visible) return
+    animateSignature(p, t)
     const healing = p.heal > 0
     const cast = p.cast,
       mode = !!cast || p.burst > 0 || p.action === 'magic' || !!(f?.attack && !f.attack.physical)

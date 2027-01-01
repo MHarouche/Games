@@ -136,7 +136,13 @@ export function createScene(canvas) {
     ch.userData.animate?.(1.1, 'idle', 0)
     portraitScene.add(ch)
     ch.rotation.y = angle
-    const h = profile.previewPet ? 0.498 : full ? 1.31 : 0.624,
+    const h = profile.previewPet
+        ? 0.498
+        : full
+          ? ['phoenix', 'dragonfly', 'swan', 'frost'].includes(profile.wings) && !profile.human
+            ? 1.68
+            : 1.31
+          : 0.624,
       center = profile.previewPet ? 0.39 : full ? 1.126 : 1.684
     Object.assign(portraitCamera, { left: -h, right: h, bottom: -h, top: h })
     portraitCamera.position.set(0, center + 2.21, 8)
@@ -257,7 +263,7 @@ export function createScene(canvas) {
     }
     for (const target of targets) {
       const cmd = target.userData.action
-      if (!['shop', 'arcade', 'portal'].includes(cmd)) continue
+      if (!['shop', 'arcade', 'portal', 'housing', 'dungeon'].includes(cmd)) continue
       const loc = pos(target.position.x, cmd === 'portal' ? 2.27 : 2.83, target.position.z)
       if (Math.abs(loc.x - x) < 1.08 * scale && Math.abs(loc.y - y) < 0.25 * scale)
         return target.userData
@@ -322,7 +328,7 @@ export function createScene(canvas) {
     moving = false,
     duel = null,
   ) {
-    arena = !!duel
+    arena = !!duel && !duel.field
     const size = Math.max(
       4,
       players.filter((p) => p.realm === focus.realm && p.id !== 'training').length,
@@ -334,7 +340,7 @@ export function createScene(canvas) {
         c = f?.p.cast || f?.attack
       v.visible = c?.effect === 'nova' || c?.skill?.[5] === 'nova'
       if (v.visible) {
-        v.position.set(c.x, -0.16, c.z)
+        v.position.set(c.x, duel.field ? ground(c.x, c.z) + 0.04 : -0.16, c.z)
         v.rotation.z = t * 1.7
         v.scale.setScalar(3.52)
       }
@@ -418,6 +424,7 @@ export function createScene(canvas) {
     renderer.render(scene, camera)
   }
   return {
+    renderer,
     sync,
     portrait,
     view,

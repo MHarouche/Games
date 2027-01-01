@@ -1,3 +1,14 @@
+import {
+  enterRoom,
+  dungeonMenu,
+  dungeonName,
+  housingMenu,
+  catalog,
+  statsCard,
+  skillHint,
+} from './adventure-ui.js'
+import { purchaseHouse, buyPiece, collections } from './decorating.js'
+import { levelOf, spellPower } from './realms.js'
 import { instructionsPT, pt } from './locales/pt-BR.js'
 import { socialTypes, phrase, names, bonds, canSocialize } from './social.js'
 import {
@@ -105,6 +116,8 @@ applyLanguage()
 const choose = (a) => a[Math.floor(Math.random() * a.length)]
 const portraits = new Map(),
   keys = new Set()
+let interior = null,
+  collection = 'blossom'
 let scene,
   facade = '',
   drag,
@@ -235,6 +248,10 @@ function receive(raw, fromFile = false, recipient = mailboxId) {
 function tick(now) {
   const dt = Math.max(0, Math.min((now - last) / 1000, 60))
   last = now
+  if (interior) {
+    if (hidden || now - lastSave > 4500) save()
+    return dt
+  }
   if ((!pausedForDialog || (hidden && !arcade)) && opts.speed > 0 && !(game.duel && hidden)) {
     const sim = dt * opts.speed
     t += sim
@@ -301,6 +318,7 @@ function landmarkName(type, fallback) {
   if (type === 'office') return lang(world().title)
   if (type === 'woods') return lang(world().biome)
   if (type === 'magic') return translate('Healing fountain')
+  if (type === 'housing' || type === 'dungeon') return translate('Enter')
   if (here() === 'dardalo') return tr(fallback)
   if (type === 'harvest') return here() === 'shinoa' ? translate('Ice geodes') : translate('Opal mine')
   if (type === 'fish') return here() === 'shinoa' ? translate('Ice bridge') : translate('Lava bridge')
@@ -308,6 +326,8 @@ function landmarkName(type, fallback) {
   return tr(fallback)
 }
 function actionTitle(type) {
+  if (type === 'dungeon') return dungeonName(here())
+  if (type === 'housing') return L('Casa', 'Home')
   if (type === 'sit' || type === 'spin') return phrase(actions[type][0])
   if (type === 'magic') return translate('Restore HP and SP')
   if (here() !== 'dardalo' && type === 'harvest') return translate('Gather crystals')
@@ -330,19 +350,12 @@ function skills() {
   const p = current(),
     a = focused(),
     stats = classes[p.species]
-  const detail = {
-    root: translate('Roots'),
-    heal: translate('Restores HP'),
-    nova: translate('Area burst'),
-    bolt: translate('Ranged hit'),
-    drain: translate('Life drain'),
-    smash: translate('Close strike'),
-  }
   const grades = [translate('Low'), translate('Medium'), translate('High')]
   panel(
     'skills',
     translate('Grimoire'),
-    '<div class="friend"><img src="' +
+    statsCard(p) +
+      '<div class="friend"><img src="' +
       face(p) +
       '"><span>' +
       esc(p.name) +
@@ -373,9 +386,9 @@ function skills() {
             'cast',
             i,
             i + 1 + ' · ' + lang(sk),
-            detail[sk[5]] +
+            skillHint(p.species, i) +
               ' · ' +
-              sk[4] +
+              spellPower(p, i) +
               (sk[5] === 'heal' ? ' HP' : translate(' damage')) +
               ' · ' +
               sk[3] +
@@ -507,6 +520,7 @@ function shop() {
       '</small></span><b class="coins">✦ ' +
       state.coins +
       '</b></div>' +
+      keybtn('catalog', L('Móveis e decoração', 'Furniture & decor'), '', 'secondary wide') +
       '<div class="shopTabs">' +
       Object.entries(categories)
         .map(([k, n]) => keybtn('shelf', n, k, shopTab === k ? 'primary' : 'secondary'))
@@ -768,6 +782,8 @@ function roster() {
         I('star', 24).replace('<svg ', '<svg class="star" ') +
         '<span><b>' +
         esc(p.name) +
+        ' · Lv. ' +
+        levelOf(p) +
         '</b><small id="status"></small></span>' +
         I('right', 15),
       'plate portrait',
@@ -791,6 +807,8 @@ function roster() {
   $('.tools').hidden = city
   $('#realmNav').innerHTML =
     button('shop', translate('Shop'), I('star', 20) + '<b id="balance"></b>', 'golden') +
+    button('dungeon', dungeonName(here()), I('dungeon', 20) + '<span>Dungeon</span>', 'dungeonGate') +
+    button('housing', L('Casa', 'Home'), I('house', 20) + '<span>' + L('Casa', 'Home') + '</span>') +
     button('quests', translate('Quests'), I('book', 20) + '<span>' + translate('Quests') + '</span>') +
     button('arcade', 'Arcade', I('dice', 20) + '<span>Arcade</span>') +
     (city
@@ -907,6 +925,10 @@ function loop() {
   requestAnimationFrame(loop)
   if (hidden || document.hidden) return
   const now = performance.now()
+  if (interior) {
+    if (now - last >= 1000 / 45) interior.frame(Math.min(0.105, tick(now)))
+    return
+  }
   const still = (!opts.speed || pausedForDialog) && !clockDirty && !cameraDirty
   if (now - last < (still ? 480 : 1000 / 40) && document.body.dataset.ok) return
   const dt = tick(now)
@@ -1019,6 +1041,15 @@ function together(id) {
     phrase('Socialize'),
     intro +
       '<div class="grid">' +
+      (civil(here())
+        ? ''
+        : button(
+            'fieldFight',
+            L('Lutar aqui', 'Fight here'),
+            I('dungeon', 17) + L('Lutar aqui', 'Fight here'),
+            'act danger',
+            'data-id="' + esc(id) + '" ' + (a.hp <= 1 || q.hp <= 1 ? 'disabled' : ''),
+          )) +
       socialTypes
         .map((k, i) => {
           if (!canSocialize(here(), k)) return ''
@@ -1219,6 +1250,30 @@ function editor(isNew = false) {
         accessory: 'leaf',
       }
     : { ...current() }
+  fields.wings = [
+    L('Asas', 'Wings'),
+    {
+      natural: L('Da espécie', 'Natural'),
+      butterfly: L('Borboleta', 'Butterfly'),
+      swan: L('Cisne', 'Swan'),
+      phoenix: L('Fênix', 'Phoenix'),
+      frost: L('Cristal', 'Crystal'),
+      dragonfly: L('Libélula', 'Dragonfly'),
+      bat: L('Morcego', 'Bat'),
+      none: L('Sem asas', 'No wings'),
+    },
+  ]
+  fields.costume = [
+    L('Traje', 'Dress'),
+    {
+      classic: L('Clássico', 'Classic'),
+      gala: L('Baile lunar', 'Moon gala'),
+      knight: L('Cavaleira', 'Knight'),
+      bloom: L('Primavera', 'Spring bloom'),
+    },
+  ]
+  draft.wings ??= 'natural'
+  draft.costume ??= 'classic'
   draft.home ??= 'dardalo'
   draft.suit ??= '#334565'
   draft.cut ??= 'blazer'
@@ -1543,8 +1598,16 @@ function fightPanel() {
  ${button('fruit', pt('Healing fruit'), I('heart') + translate('Healing fruit'), 'secondary wide')}`,
   )
 }
-function duelWith(id) {
-  if (!game.startDuel(state.focus, id)) return
+function duelWith(id, field = false) {
+  if (!game.startDuel(state.focus, id, field)) {
+    if (field) {
+      close()
+      toast(
+        L('Chegue mais perto, sem obstáculos entre vocês.', 'Get closer with a clear path between you.'),
+      )
+    }
+    return
+  }
   close()
   keys.clear()
   opts.speed = 1
@@ -1594,7 +1657,7 @@ function updateBattle() {
     sp.querySelector('strong').textContent = f.p.cast
       ? skillName(f.spec, f.p.cast.i) + ' · ' + Math.floor(100 * f.p.cast.phase) + '%'
       : Math.floor(f.p.sp) + ' SP'
-    const pos = scene.pos(f.p.x, 2.22, f.p.z)
+    const pos = scene.pos(f.p.x, 2.22 + (d.field ? ground(f.p.x, f.p.z) : 0), f.p.z)
     text.style.left = pos.x + 'px'
     text.style.top = pos.y + 'px'
     text.textContent =
@@ -1700,9 +1763,86 @@ function toggleFlight() {
   }
   clockDirty = true
 }
+function enter(floor) {
+  if (interior || game.duel) return
+  close()
+  keys.clear()
+  const exit = (cmd) => {
+    interior.destroy()
+    interior = null
+    keys.clear()
+    last = performance.now()
+    manualUntil = last + 6000
+    save()
+    roster()
+    clockDirty = cameraDirty = true
+    if (cmd === 'again') runCommand({ do: 'dungeon' })
+    if (cmd === 'shop') runCommand({ do: 'catalog' })
+  }
+  interior = enterRoom({
+    renderer: scene.renderer,
+    profile: current(),
+    actor: focused(),
+    state,
+    save,
+    exit,
+    floor,
+    keys,
+  })
+}
+function roomShop() {
+  panel(
+    'catalog',
+    L('Móveis e decoração', 'Furniture & decor'),
+    catalog(state, collection, scene.renderer, keybtn),
+    'star',
+    true,
+  )
+}
 function runCommand({ do: cmd, id, value, key: k }) {
   cameraDirty = true
   switch (cmd) {
+    case 'dungeon':
+      panel('dungeon', dungeonName(here()), dungeonMenu(current(), focused(), listRow), 'star')
+      break
+    case 'descend':
+      enter(Number(value))
+      break
+    case 'housing':
+      panel(
+        'housing',
+        L('Casa', 'Home') + ' · ' + world().name,
+        housingMenu(state, here(), keybtn),
+        'leaf',
+      )
+      break
+    case 'buyHouse':
+      if (purchaseHouse(state, here())) {
+        save()
+        enter()
+      }
+      break
+    case 'enterHouse':
+      enter()
+      break
+    case 'catalog':
+      roomShop()
+      break
+    case 'collection':
+      if (collections[value]) collection = value
+      roomShop()
+      break
+    case 'buyFurniture':
+      if (buyPiece(state, value)) {
+        const scroll = $('.sheet').scrollTop
+        save()
+        roomShop()
+        $('.sheet').scrollTop = scroll
+      }
+      break
+    case 'fieldFight':
+      duelWith(id, true)
+      break
     case 'close':
       close()
       break
@@ -1866,7 +2006,7 @@ function runCommand({ do: cmd, id, value, key: k }) {
     case 'set':
       draft[k] = value
       if (['cut', 'suit'].includes(k) || (k === 'home' && civil(value))) draft.preview = 'city'
-      if (['species', 'accessory', 'outfit'].includes(k)) draft.preview = 'magic'
+      if (['species', 'accessory', 'outfit', 'wings', 'costume'].includes(k)) draft.preview = 'magic'
       repaint()
       break
     case 'random':
@@ -1976,6 +2116,14 @@ modal.addEventListener('change', (e) => {
   save()
 })
 document.addEventListener('keydown', (e) => {
+  if (interior) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const k = e.key.toLowerCase()
+    keys.add(k)
+    if (!e.repeat) interior.key(k)
+    e.preventDefault()
+    return
+  }
   if (arcade && !e.ctrlKey && !e.altKey && !e.metaKey && e.key !== 'Escape') {
     if (!e.repeat) playKey(e.key.toLowerCase())
     e.preventDefault()
@@ -2090,6 +2238,7 @@ canvas.addEventListener('pointerup', (e) => {
     if (hit.agent !== state.focus && game.who(hit.agent)?.realm === here()) together(hit.agent)
     else select(hit.agent)
   } else if (hit.action === 'portal') portal(hit.to)
+  else if (['dungeon', 'housing'].includes(hit.action)) runCommand({ do: hit.action })
   else if (['arcade', 'shop'].includes(hit.action)) welcome(hit.action === 'shop')
   else if (hit.seat) seatChooser(hit.seat)
   else if (!permitted(here(), hit.action)) toast(translate('Keep your human disguise.'))

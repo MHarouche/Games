@@ -180,7 +180,15 @@ export function purchase(state, profile, actor, id) {
   return true
 }
 export const skillOf = (profile, i) => classes[profile.species].skills[i]
-export const combatStats = (profile) => classes[profile.species] || classes.fairy
+export const levelOf = (profile) => profile.level || 1
+export const xpGoal = (profile) => 60 + 24 * (levelOf(profile) - 1)
+export function combatStats(profile) {
+  const base = classes[profile.species] || classes.fairy
+  const bonus = levelOf(profile) - 1
+  return { ...base, atk: base.atk + 2 * bonus, mag: base.mag + 2 * bonus, dex: base.dex + bonus }
+}
+export const cadence = (profile) => 1 + 0.075 * (levelOf(profile) - 1)
+export const spellPower = (profile, i) => skillOf(profile, i)[4] + 3 * (levelOf(profile) - 1)
 export const boost = (p) => (p.duration > 0 && p.buff === 'haste' ? 1.32 : 1)
 export const powerScale = (p, profile) =>
   (p.duration > 0 && p.buff === 'might' ? 1.3 : 1) * (profile.gear === profile.species ? 1.15 : 1)
@@ -209,6 +217,14 @@ export function steer(f, dx, dz, dt) {
     p = f.p
   if (d === 0 || f.root > 0) return
   const speed = ((p.cast ? 1.23 : 3.8) * boost(p) * Math.min(dt, 0.12)) / d
+  if (f.travel) {
+    const dest = { x: p.x + dx * speed, z: p.z + dz * speed }
+    if (f.travel(dest)) {
+      Object.assign(p, dest)
+      f.stride = 0.14
+    }
+    return
+  }
   const x = p.x + dx * speed - 1.48,
     z = p.z + dz * speed - 25.58
   const edge = Math.max(1, Math.hypot(x / 3.53, z / 2.64))
@@ -218,6 +234,15 @@ export function steer(f, dx, dz, dt) {
 }
 export function duelStep(d, dt, onWin) {
   if (d.done) return
+  function finish(winner) {
+    d.done = true
+    d.winner = winner.spec.name
+    onWin(d.winner)
+    for (const m of d.fighters) {
+      m.p.cast = m.attack = null
+      m.flash = 0
+    }
+  }
   d.time += dt
   for (const [i, f] of d.fighters.entries()) {
     const q = d.fighters[1 - i],
@@ -236,6 +261,20 @@ export function duelStep(d, dt, onWin) {
     f.flash = Math.max(0, f.flash - dt)
     f.root = Math.max(0, f.root - dt)
     f.stride = Math.max(0, f.stride - dt)
+    if (f.bleed > 0) {
+      const old = f.bleed
+      f.bleed = Math.max(0, f.bleed - dt)
+      if (Math.ceil(old) > Math.ceil(f.bleed)) {
+        p.hp = Math.max(1, p.hp - 3)
+        f.flash = 0.32
+        f.damage = 3
+        if (p.hp <= 1) {
+          finish(q)
+          return
+        }
+      }
+    }
+    f.guard = Math.max(0, (f.guard || 0) - dt)
     f.next -= dt
     f.delay -= dt
     p.angle = Math.atan2(dx, dz)
@@ -257,28 +296,45 @@ export function duelStep(d, dt, onWin) {
           r > a.range + 0.51 ||
           (a.skill && a.skill[5] === 'nova' && Math.hypot(enemy.x - a.x, enemy.z - a.z) > 1.74)
         const effect = a.skill?.[5],
-          base = a.skill?.[4] ?? (melee ? stats.atk : stats.mag)
-        const double = !a.skill && stats.dex === 3 && Math.random() < 0.23
-        const damage = miss
-          ? 0
-          : Math.round(base * (a.skill ? 1 : 0.68) * (double ? 2 : 1) * powerScale(p, f.spec))
-        q.flash = 0.42
+          base = a.skill ? spellPower(f.spec, a.index) : melee ? stats.atk : stats.mag
+        const double = !a.skill && stats.dex >= 3 && Math.random() < 0.23
+        const damage =
+          miss || effect === 'heal'
+            ? 0
+            : Math.round(
+                base *
+                  (a.skill ? 1 : 0.68) *
+                  (double ? 2 : 1) *
+                  powerScale(p, f.spec) *
+                  (q.guard > 0 ? 0.5 : 1),
+              )
+        q.flash = effect === 'heal' ? 0 : 0.42
         q.damage = damage
         q.double = double
         enemy.hp = Math.max(1, enemy.hp - damage)
-        if (effect === 'root' && !miss) q.root = 1.62
+        if (q.guard > 0 && q.spec.species === 'sprite' && damage > 0) {
+          f.damage = damage
+          f.flash = 0.42
+          p.hp = Math.max(1, p.hp - damage)
+        }
+        if (!miss && effect === 'nova' && f.spec.species === 'sprite') q.root = 1.28
+        if (!miss && effect === 'root') {
+          if (f.spec.species === 'elf') {
+            enemy.cast = null
+            q.delay = 2
+          } else q.bleed = 3
+        }
+        if (effect === 'heal') f.guard = f.spec.species === 'sprite' ? 5 : 3
+        if (effect === 'root' && !miss) q.root = f.spec.species === 'elf' ? 2.25 : 1.5
+        if (effect === 'smash' && !miss) steer(q, dx, dz, 0.12)
+        if (f.spec.species === 'vampire' && effect === 'nova' && !miss)
+          p.hp = Math.min(100, p.hp + Math.round(damage * 0.4))
         if ((effect === 'drain' && !miss) || effect === 'heal') {
           p.hp = Math.min(100, p.hp + (effect === 'heal' ? base : Math.round(damage * 0.76)))
           p.heal = 1.25
         }
-        if (enemy.hp <= 1) {
-          d.done = true
-          d.winner = f.spec.name
-          onWin(f.spec.name)
-          for (const m of d.fighters) {
-            m.p.cast = m.attack = null
-            m.flash = 0
-          }
+        if (enemy.hp <= 1 || p.hp <= 1) {
+          finish(enemy.hp <= 1 ? f : q)
           return
         }
       }
@@ -290,6 +346,7 @@ export function duelStep(d, dt, onWin) {
         f.attack = {
           phase: 0,
           skill,
+          index: c.i,
           special: true,
           length: 0.72,
           distance: r,
@@ -306,7 +363,7 @@ export function duelStep(d, dt, onWin) {
       if (conjure(p, f.spec, idx)) Object.assign(p.cast, { x: enemy.x, z: enemy.z })
       else f.delay = 2
     } else if (f.next <= 0 && r <= reach) {
-      const fast = stats.dex === 3
+      const fast = stats.dex >= 3
       f.attack = {
         phase: 0,
         special: false,
@@ -315,7 +372,7 @@ export function duelStep(d, dt, onWin) {
         distance: r,
         range: reach,
       }
-      f.next = (fast ? 1.93 : 2.35) / boost(p)
+      f.next = (fast ? 1.93 : 2.35) / (boost(p) * cadence(f.spec))
     }
   }
 }

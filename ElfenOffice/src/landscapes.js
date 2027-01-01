@@ -595,6 +595,57 @@ export function landscape(root, realm, targets) {
     label(root, x, 2.27, z, worlds[to].name, color)
     target(x, z, 1.9, 2.96, 'portal', worlds[to].name, to)
   }
+  // Two walk-up landmarks on the eastern edge, away from the exit and portal paths.
+  for (const [x, z, home] of [
+    [5.58, 6.39, true],
+    [5.58, 19.24, false],
+  ]) {
+    const name = home ? 'HOME' : 'DUNGEON'
+    const stone = home ? '#ad6573' : rock
+    const accent = home ? '#ffc387' : fire ? '#ff8654' : snow ? '#51fff9' : '#cd84ff'
+    b('drum', x, -0.32, z, 1.26, 0.21, 1.13, stone)
+    b('box', x, 0.71, z, 1.92, 1.87, 1.51, home ? '#ffdda3' : '#362146')
+    b('box', x, 0.55, z + 0.77, 1, 1.39, 0.068, home ? '#854246' : '#20132d')
+    for (const side of [-1, 1]) {
+      b('box', x + side * 0.76, 0.74, z + 0.79, 0.26, 1.78, 0.27, stone)
+      b('ice', x + side * 0.76, 1.76, z + 0.79, 0.21, 0.37, 0.21, accent, 0, 0, 0, true)
+      b('box', x + side * 0.42, -0.04, z + 1, 0.76, 0.13, 0.63, gold)
+    }
+    if (home) {
+      b('cone', x, 2.01, z, 1.62, 1.26, 1.52, fire ? '#b23952' : snow ? '#558fc9' : '#b95e89')
+      b('ball', x + 0.29, 0.53, z + 0.83, 0.082, 0.082, 0.084, gold)
+      b('rim', x, 1.37, z + 0.86, 0.25, 0.25, 0.25, gold)
+      for (let j = 0; j < 5; j++)
+        b(
+          'ball',
+          x + cos(j * 1.257) * 0.13,
+          1.37 + sin(j * 1.257) * 0.13,
+          z + 0.87,
+          0.089,
+          0.093,
+          0.088,
+          white,
+        )
+    } else {
+      for (let j = 0; j < 7; j++)
+        b(
+          'box',
+          x + 0.74 * cos((j * Math.PI) / 6),
+          1.19 + 0.81 * sin((j * Math.PI) / 6),
+          z + 0.72,
+          0.39,
+          0.42,
+          0.41,
+          stone,
+          (j * Math.PI) / 6,
+        )
+      for (let j = 0; j < 3; j++)
+        b('box', x, 0.41 + j * 0.27, z + 0.88, 0.74 - j * 0.26, 0.19, 0.061, accent, 0, 0, 0, true)
+      b('ice', x, 1.41, z + 0.84, 0.22, 0.36, 0.15, gold)
+    }
+    label(root, x, 2.83, z, name, accent)
+    target(x, z, 2.28, 3.18, home ? 'housing' : 'dungeon', name)
+  }
   for (const [x, z, shop] of booths) {
     const accent = shop ? tone : '#fa7098'
     b('drum', x, -0.371, z, 1.37, 0.157, 1.37, rock)

@@ -56,6 +56,8 @@ test('Sit, reserve, stand, change seats and use the clicked computer', () => {
   for (const s of g.seats(a)) {
     assert(g.request(a.id, 'sit', { seat: s.id }))
     assert(!g.request(b.id, 'sit', { seat: s.id }))
+    // Keep the second actor from autonomously reserving the next chair during this check.
+    b.until = 10
     g.advance(8)
     assert.equal(a.seat.id, s.id)
     assert(g.request(a.id, 'idle'))

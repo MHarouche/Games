@@ -21,6 +21,31 @@ Select **Agents** to add up to six characters in total. Each office starts with 
 
 Complete each realm's three objectives for a one-time reward of 20 coins. Each arcade is a 2D game inside the 3D world. A win pays 15, 35 or 100 coins on easy, medium or hard. A loss pays 2 coins. Leaving mid-round cancels the reward. The four shops share equipment, looks, potions and five companions.
 
+## Dungeons and levels
+
+Choose **Dungeon** in the sidebar or click the marked gate in the world. Each floor is a repeatable three-wave encounter. Basics fire automatically in range. Click a foe to pursue it, click the ground to move, or steer with WASD. Dodge the red circles before they fill. Use 1–3 to cast, Space to pause and Escape to leave. The normal office simulation pauses while a dungeon or home is open.
+
+| Realm | Dungeon | Boss | Home | Price |
+| --- | --- | --- | --- | ---: |
+| Dárdalo | Hollowroot Abbey | Thorn prince | Wisteria cottage | 65 |
+| Shinoa | Prism Glacier | Frost oracle | Aurora lodge | 95 |
+| Krypta | Ember Crucible | Obsidian tyrant | Garnet manor | 125 |
+| Fairylimer | Midnight Line | The Auditor | Skyline loft | 155 |
+
+![Petals and star magic in Hollowroot Abbey](hollowroot.png)
+
+The first floor pays 36 coins in total, the second 96 and the third 180. Every kill banks XP for the current character and coins for the party. Retreating at 1 HP or leaving early keeps all earned rewards. Opening a new run restarts the waves. Each level gives two points of strength, two of magic and one of dexterity. Spell power and attack speed grow with level. Fairylimer allows magic underground, while everyone keeps their disguise on the street.
+
+Fairies send petals to several targets, shield themselves and call down stars. Elves pierce ranks, root groups and strike in a cone. Sprites knock enemies back, reflect hits and stun them with a meteor. Vampires drain life, inflict bleeding and siphon health from nearby foes.
+
+## Homes and fashion
+
+Select **Home** in each realm to buy or enter the local property. The office selected in the wardrobe still determines where an agent starts. Buy any of 50 pieces in **Shop → Furniture & decor**. Select an item in the house, press R to rotate and click a free spot to place it. Rugs fit under other pieces. Click a placed piece to move it, store it or sit down when available. Storage and houses are shared.
+
+![Decorating a cottage with the Rose garden collection](cottage.png)
+
+Open **Wardrobe** with V to choose a dress and wing style. Cosmetic wings do not grant flight to other species.
+
 ## Controls
 
 | Input | Action |
@@ -43,6 +68,8 @@ Switch between English and Brazilian Portuguese in Settings. Click the shopkeepe
 ![Chiara and Muse sharing a hug in the forest office](friends.png)
 
 Click the active portrait and choose **Socialize**, or click another character in the same realm. Friends remember time together. They can hug, go on dates, disagree, reconcile, gather fruit, practice magic, spin and play fight. These interactions use a local simulation and bilingual dialogue. Each harvest includes a snack, and three more fruits go into the shared bag.
+
+Choose **Fight here** on a nearby teammate with a clear path between you to duel without moving to the arena. This is a manual action, separate from playful sparring. Combat stops at 1 HP.
 
 Select a chair, a computer or either sofa cushion to sit. Occupied seats are reserved. Press M to walk to the shop or arcade. The host greets you on arrival.
 
@@ -117,6 +144,8 @@ Clones build offline by default. When the local Git setting `elfenoffice.publish
 - `src/simulation.js` handles routines, paths, conversations, envelopes and save state.
 - `src/realms.js` defines skills, combat, shops, rewards and destinations.
 - `src/scene.js`, `office.js`, `forest.js`, `garden.js`, `landscapes.js`, `characters.js` and `magic.js` build the 3D scene.
+- `src/adventure.js` and `src/decorating.js` handle dungeon combat, leveling, property purchases and furniture placement.
+- `src/adventure-ui.js`, `src/chamber.js` and `src/chamber-art.js` render the encounters, shops and home interiors.
 - `src/arcade.js` combines the four arcade simulations with their canvas drawing code.
 - `src/game.js` coordinates the interface, controls, desktop messages and game loop. Brazilian Portuguese translations and command aliases live in `src/locales`.
 - `windows/` contains the desktop host and build script. `tests/` contains simulation and browser checks.

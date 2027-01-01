@@ -1,4 +1,6 @@
 const lines = {
+  dungeon: 'M4 21V11a8 8 0 0 1 16 0v10H4ZM9 21v-9a3 3 0 0 1 6 0v9M4 12h5m6 0h5M12 3v6M6 6l4 4m8-4-4 4',
+  house: 'm2 11 10-8 10 8M5 9v12h14V9M10 21v-7h4v7',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   x: 'M6 6l12 12M6 18 18 6',

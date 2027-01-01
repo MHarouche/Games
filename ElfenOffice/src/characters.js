@@ -883,7 +883,7 @@ function makeHead(profile, node, material) {
   return { head, open, closed }
 }
 
-function makeBody({ species, outfit, skin }, node, material) {
+function makeBody({ species, outfit, skin, costume }, node, material) {
   const m = new Sculpture(),
     fairy = species === 'fairy',
     elf = species === 'elf'
@@ -938,25 +938,97 @@ function makeBody({ species, outfit, skin }, node, material) {
       ],
       gold,
     )
-  const hem = elf ? 0.612 : fairy ? 0.597 : 0.66
+  const gala = costume === 'gala',
+    knight = costume === 'knight',
+    bloom = costume === 'bloom'
+  const hem = gala ? 0.41 : knight ? 0.69 : bloom ? 0.55 : elf ? 0.612 : fairy ? 0.597 : 0.66
   for (let i = 0; i < 4; i++) {
     const length = hem + 0.045 * i
     m.rings(
       64,
       8,
       (a, t) => {
-        const scallop = (0.5 + 0.5 * cos(a * (elf ? 6 : 10))) ** 1.1
-        const end = length - (elf ? 0.18 : 0.095) * scallop - (1 - cos(a)) * 0.098
-        const r = 0.147 + (0.208 + i * 0.004 + 0.036 * scallop) * (1 - t) ** 1.33
+        const scallop = (0.5 + 0.5 * cos(a * (gala ? 16 : bloom ? 5 : knight ? 8 : elf ? 6 : 10))) ** 1.1
+        const end =
+          length -
+          (gala ? 0.04 : bloom ? 0.16 : knight ? 0.06 : elf ? 0.18 : 0.095) * scallop -
+          (1 - cos(a)) * 0.098
+        const r =
+          0.147 +
+          ((gala ? 0.36 : bloom ? 0.3 : knight ? 0.165 : 0.208) + i * 0.004 + 0.036 * scallop) *
+            (1 - t) ** 1.33
         return [sin(a) * r, end + (0.91 - end) * t, cos(a) * r * 0.873]
       },
-      (t) => (i === 0 ? cream : i === 1 ? gold : i === 2 ? shade : tint(silk, outfit, t)),
+      (t) =>
+        i === 0
+          ? cream
+          : i === 1
+            ? gold
+            : i === 2
+              ? shade
+              : knight
+                ? tint('#70809f', '#e1fbff', t)
+                : gala
+                  ? tint(shade, outfit, t)
+                  : tint(silk, outfit, t),
     )
+  }
+  if (gala || knight || bloom) {
+    for (const side of sides) {
+      if (knight) {
+        for (let i = 0; i < 3; i++)
+          m.oval(
+            i === 1 ? gold : '#bddef7',
+            side * (0.214 + i * 0.038),
+            1.25 - i * 0.034,
+            0,
+            0.132,
+            0.066,
+            0.15,
+            side * 0.22,
+          )
+        m.oval('#6b7c9f', 0, 1.09, 0.124, 0.163, 0.142, 0.079)
+      } else if (gala) {
+        m.oval(cream, 0.19 * side, 1.26, 0, 0.125, 0.089, 0.14)
+        for (let i = 0; i < 7; i++)
+          m.oval(gold, side * i * 0.029, 1.03 + i * i * 0.004, 0.155 - i * 0.004, 0.015, 0.016, 0.016)
+      } else {
+        for (let i = 0; i < 6; i++)
+          m.oval(
+            i % 2 ? cream : silk,
+            0.19 * side + sin((i * tau) / 6) * 0.067,
+            1.247 + cos((i * tau) / 6) * 0.064,
+            0.098,
+            0.048,
+            0.058,
+            0.047,
+          )
+        m.oval(gold, 0.19 * side, 1.25, 0.15, 0.042, 0.042, 0.034)
+      }
+    }
   }
   for (let j = 0; j < 10; j++) {
     const a = (tau * j) / 10,
       x = sin(a),
       z = cos(a)
+    if (gala || bloom || knight) {
+      const edge = gala ? 0.524 : bloom ? 0.476 : 0.337
+      m.sweep(knight ? cream : gold, [
+        [x * 0.165, 0.925, z * 0.143, 0.012],
+        [x * edge * 0.61, (hem + 0.9) * 0.5, z * edge * 0.54, 0.009],
+        [x * edge, hem + 0.099 - (1 - z) * 0.095, z * edge * 0.87, 0.018],
+      ])
+      m.oval(
+        bloom ? cream : gold,
+        x * edge,
+        hem + 0.083 - (1 - z) * 0.095,
+        z * edge * 0.87,
+        0.025,
+        0.041,
+        0.025,
+      )
+      continue
+    }
     if (!elf)
       m.sweep(
         cream,
@@ -1133,8 +1205,60 @@ function tailor({ suit = '#354064', cut, skin }, node, material) {
 }
 
 function makeWings(profile, node, material) {
-  if (profile.human) return []
-  if (profile.species === 'vampire')
+  if (profile.human || profile.wings === 'none') return []
+  const style = profile.wings || 'natural'
+  if (['swan', 'phoenix', 'dragonfly', 'frost'].includes(style)) {
+    const [feathers, tip, base, spread] = {
+      swan: [9, '#fffef4', '#b7a7ee', 1.41],
+      phoenix: [7, '#ffd267', '#ce235c', 1.62],
+      dragonfly: [2, '#9fffea', '#4abacf', 1.65],
+      frost: [5, '#efffff', '#59b4f8', 1.45],
+    }[style]
+    return sides.map((s) => {
+      const w = new Sculpture()
+      for (let i = 0; i < feathers; i++) {
+        const u = i / (feathers - 1),
+          angle = (style === 'dragonfly' ? 0.38 : 1.04) - u * (style === 'dragonfly' ? 0.68 : 1.49)
+        const width = style === 'dragonfly' ? 0.165 : style === 'frost' ? 0.126 : 0.099
+        const length = spread * (1 - 0.41 * u)
+        const a = cos(angle) * s * length,
+          b = sin(angle) * length
+        const point = (t, r) => [
+          a * t + s * 0.22 * sin(PI * t),
+          b * t - (style === 'swan' ? 0.21 : 0.05) * sin(t * PI),
+          -0.1 * t - 0.022 * i,
+          r,
+          r * 0.48,
+        ]
+        w.sweep(
+          (t) => tint(base, tip, t),
+          [
+            point(0, 0.014),
+            point(0.36, width * 0.9),
+            point(0.69, width),
+            point(0.88, width * 0.68),
+            point(1, 0),
+          ],
+          10,
+          front,
+          4,
+        )
+        w.sweep(
+          gold,
+          [point(0.13, 0.011), point(0.65, 0.014), point(0.96, 0)].map(([x, y, z, r]) => [
+            x,
+            y,
+            z + 0.045,
+            r,
+          ]),
+        )
+        if (style !== 'swan')
+          w.oval(cream, a * 0.88 + s * 0.075, b * 0.88, 0.001 - 0.022 * i, 0.031, 0.057, 0.026)
+      }
+      return w.make(node, material, 0.086 * s, 1.12, -0.186)
+    })
+  }
+  if (style === 'bat' || (style === 'natural' && profile.species === 'vampire'))
     return sides.map((s) => {
       const bat = new Sculpture()
       const edge = (u) => 0.43 * Math.sin(Math.PI * u) + 0.41 * u - 0.33 * u ** 4
@@ -1177,7 +1301,7 @@ function makeWings(profile, node, material) {
       ])
       return bat.make(node, material, 0.08 * s, 1.07, -0.182)
     })
-  if (profile.species !== 'fairy') return []
+  if (style !== 'butterfly' && profile.species !== 'fairy') return []
   const aqua = '#72e5ef',
     lilac = tint(profile.outfit, '#c9adff', 0.56)
   return sides.map((s) => {

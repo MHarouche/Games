@@ -215,6 +215,8 @@ const onStairs = (p) => p.z > stairs[0] && p.z < stairs[1]
 const stalls = [...booths.map(([x, z]) => [x, z, 1.29]), ...gates.map(([x, z]) => [x, z, 0.89])]
 const obstacles = [
   ...stalls,
+  [5.58, 6.39, 1.18],
+  [5.58, 19.24, 1.18],
   [-4.97, 0.72, 0.98],
   ...landmarks.filter((place) => place[5]).map(([, , x, z, , r]) => [x, z, r]),
 ]
@@ -395,6 +397,8 @@ export function createGame(save = {}, events = {}) {
       species: p.species || 'fairy',
       home: worlds[p.home] ? p.home : 'dardalo',
     })),
+    houses: save.houses || {},
+    furniture: save.furniture || {},
     coins: save.coins ?? 0,
     owned: save.owned || [],
     quests: save.quests || {},
@@ -1016,7 +1020,7 @@ export function createGame(save = {}, events = {}) {
     p.until = 6
   }
 
-  function startDuel(id, other) {
+  function startDuel(id, other, field = false) {
     const first = who(id),
       guest = other === 'training'
     const opponent = guest ? { ...spawn({ id: 'training' }, 0), hp: 100 } : who(other)
@@ -1028,6 +1032,11 @@ export function createGame(save = {}, events = {}) {
       civil(first.realm) ||
       first.hp <= 1 ||
       opponent.hp <= 1
+    )
+      return false
+    if (
+      field &&
+      (guest || !segment(first, opponent) || Math.hypot(first.x - opponent.x, first.z - opponent.z) > 7)
     )
       return false
     if (guest) opponent.realm = first.realm
@@ -1050,8 +1059,10 @@ export function createGame(save = {}, events = {}) {
       p.alt = 0
       p.fighting = true
       p.action = 'duel'
-      p.x = i ? 3.83 : -0.87
-      p.z = 25.58
+      if (!field) {
+        p.x = i ? 3.83 : -0.87
+        p.z = 25.58
+      }
       p.angle = i ? -1.28 : 1.28
       p.face = p.angle
       const spec = profile(p.id) || visitor
@@ -1066,11 +1077,18 @@ export function createGame(save = {}, events = {}) {
         stride: 0,
         root: 0,
         next: i ? 2.25 : 1.12,
+        travel: field
+          ? (dest) =>
+              walkable(dest.x, dest.z) &&
+              segment(p, dest) &&
+              segment(dest, i ? first : opponent) &&
+              Math.hypot(dest.x - (i ? first : opponent).x, dest.z - (i ? first : opponent).z) < 7.5
+          : null,
       }
     })
     duty = false
     state.focus = id
-    duel = { fighters, visitor: guest ? visitor : null, time: 0, done: false, winner: null }
+    duel = { fighters, field, visitor: guest ? visitor : null, time: 0, done: false, winner: null }
     return true
   }
   function advanceDuel(dt) {
